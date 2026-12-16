@@ -33,4 +33,5 @@ dialog img{filter:drop-shadow(0 10px 10px #a3324226);margin-bottom:16px}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:arrive .48s ease-out}.note{animation:unfold .65s ease-out;transform-origin:50% 0}}
 @keyframes arrive{from{opacity:0;transform:perspective(1000px) translateY(30px) rotateX(-14deg) scale(.94)}}
 @keyframes unfold{from{opacity:0;transform:perspective(800px) rotateX(-75deg)}}
+@media(max-width:430px){.reverse{inset:5% 4%;gap:4%;font-size:8.5vw}.reverse span{font-size:clamp(13px,3.8vw,16px)}}
 .disc{position:relative;overflow:hidden;pointer-events:none}
