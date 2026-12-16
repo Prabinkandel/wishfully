@@ -50,6 +50,12 @@ dialog h2{margin-bottom:13px}
 #add,#preview,#again,#reply.secondary,#alerts{margin-top:5px}
 #alerts+small,#delivery,#error:empty{margin:0}
 summary{cursor:pointer;padding:11px;color:#76515b;font-size:14px}
+.bihe{display:flex;align-items:center;justify-content:center;text-align:left;gap:14px;width:fit-content;margin-top:32px;font-size:21px;color:#8f1b24}
+.bihe img{transform:rotate(-6deg);border-radius:3px;box-shadow:0 4px 9px #64152033;transition:transform .25s}
+.bihe:hover img{transform:rotate(0) scale(1.1)}
+.bihe>span{font:600 18px Fraunces,serif}
+.bihe small{margin:3px 0 0;font:14px DM,sans-serif}
+@media(max-width:760px){.bihe{margin:27px auto 0;gap:10px}.bihe>span{font-size:16px}.bihe small{font-size:12px}.bihe img{width:54px;height:auto}}
 #error{color:#b62442}
 ol{padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:25px 0 6px}
 li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.35;min-width:0}

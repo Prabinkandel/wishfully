@@ -110,6 +110,7 @@ function share(w){
         const art=await inline('bears.webp');
         const doc=await (await read('index.html')).text();
         const html=doc.replace(/<link rel="stylesheet"[^>]*>(?:<script defer[^>]*><\/script>)+/,()=>'<style>'+css+'</style>')
+          .replace(/<a class="bihe".*?<\/a>/,'')
           .replace(/<link rel="manifest"[^>]*>/,'')
           .replace('</body>',()=>'<script>location.hash="wish='+code+'";'+script+'<\/script></body>')
           .replaceAll('src="bears.webp"','src="'+art+'"');

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ne"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>बिहेको निम्तो · Bihe Nimto — Wishfully</title>
+<meta name="theme-color" content="#650c16">
+<meta property="og:title" content="शुभ विवाह · सादर निमन्त्रणा">
+<meta property="og:description" content="विवाहको निम्तो हेर्नुहोस् ।">
+<meta property="og:image" content="https://prabinkandel.github.io/wishfully/dhaka.webp">
+<link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css?v=4"><link rel="stylesheet" href="bihe.css">
+<script defer src="bihe.js"></script></head>
+<body>
+<header><a class="brand" href="./">Wishfully</a><a id="home" href="./">← All wishes</a></header>
+<main>
+<section class="intro"><div class="eyebrow">✦　 BIHE NIMTO　 ✦</div><h1>बिहेको निम्तो</h1>
+<p>Personalize a traditional Nepali wedding card.</p><a class="jump" href="#editor">Edit invitation ↓</a></section>
+<div class="studio">
+<section class="proof">
+<div class="switch"><button id="outside" aria-pressed="false">Cover</button><button id="inside" aria-pressed="true">Invitation</button></div>
+<div class="paper"><canvas id="card" width="1024" height="1536" role="img" aria-label="Wedding invitation"></canvas></div>
+<p id="hint" role="status">Sample invitation · Edit the details below</p>
+<div class="tools"><button id="open" hidden>निम्तो खोल्नुहोस् →</button><a id="map" target="_blank" rel="noopener noreferrer" hidden>स्थान हेर्नुहोस् ↗</a><button id="save">Download PNG</button><button id="print">Print</button></div>
+<details id="readable" hidden><summary>ठूलो अक्षरमा पढ्नुहोस्</summary><div id="words"></div></details>
+<button id="returnCover" hidden>बाहिरी आवरण हेर्नुहोस्</button>
+</section>
+<form id="editor">
+<h2>Wedding details</h2><p>Replace the sample names and dates with your own. You can type in Nepali or English.</p>
+<div class="formActions"><button type="button" id="clear">Clear sample</button><button type="button" id="sample">Use example</button></div>
+<div id="fields"></div>
+<button class="primary" type="submit">Preview & share →</button>
+<a class="jump" href="#card">↑ View changes</a>
+<small>Only share with your guests. Anyone with the link can read the invitation.</small>
+</form></div>
+<section id="sharing" hidden>
+<h2>सादर निमन्त्रणा</h2><textarea readonly rows="5" aria-label="Invitation message and link"></textarea>
+<div class="tools"><button id="native">Share</button><button id="copy">Copy message & link</button><a target="_blank" rel="noopener noreferrer" id="wa">WhatsApp ↗</a></div>
+<button id="edit">← Edit details</button></section>
+</main></body></html>

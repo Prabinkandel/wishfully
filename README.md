@@ -1,5 +1,9 @@
 # Wishfully
 
+**Bihe Nimto:** Open [the invitation studio](https://prabinkandel.github.io/wishfully/bihe.html), replace the sample details and verify your dates, times and venue. The B.S. and A.D. fields are independent, not a calendar converter. Choose the groom’s side for जन्ती प्रस्थान or the bride’s side for जन्ती आगमन. Preview both pages, download each as PNG or print, or send the message and link. Guest links contain all entered details; they do not use the gift wheel or collect opening receipts.
+
+Design references: [Nepali printed Dhaka wedding card](https://www.daraz.com.np/products/fr-kg-pack-of-200-pieces-of-laminated-nepal-traditional-style-nepali-dhaka-card-back-side-white-wedding-invitation-card-size-88-x-78-i503803718.html), [Nepali class 10 invitation sample](https://dhangadhimaimun.gov.np/sites/dhangadhimaimun.gov.np/files/documents/Nepali_Class10.pdf#page=59), and [Nimtto’s wording guide](https://nimtto.com/blog/bihe-ko-card-ma-ke-lekhne/). Artwork is original. Noto Serif Devanagari and Noto Sans Devanagari are bundled under their included SIL Open Font Licenses.
+
 Serve this directory with any static web server. For example, run `python -m http.server 8127 --bind 127.0.0.1` here and visit http://127.0.0.1:8127/. No build, account, or API key is required.
 
 **Send a wish:** Create a wish, enter both names and your message, edit the gifts, then choose Create link. On a local server, choose Download offline wish and send the HTML attachment. Open the attachment in a browser with JavaScript enabled; some messaging apps only show a static preview or block HTML attachments.

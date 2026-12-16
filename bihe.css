@@ -1,0 +1,51 @@
+@font-face{font-family:Nepali;src:url(noto-serif-devanagari.woff2);font-weight:100 900}
+@font-face{font-family:BodyNepali;src:url(noto-sans-devanagari.woff2);font-weight:100 900}
+body{background:radial-gradient(ellipse at top,#941824,#580b18 65%);color:#fff0c7;font-family:DM,BodyNepali,sans-serif;padding-bottom:56px}
+body{overflow-x:clip}
+.jump{display:none}
+@media(max-width:790px){body:not(.viewer) .jump{display:block;text-align:center;font:650 15px DM;padding:12px 0;text-decoration:underline;text-underline-offset:4px}#editor,#card{scroll-margin-top:16px}}
+header{padding:20px 0;border-bottom:1px solid #e0ae6c57}
+.brand{font-size:28px}#home{font-size:14px}
+.intro{text-align:center;margin:36px auto}
+.eyebrow{font:600 12px DM;letter-spacing:3px;color:#f8c27d}
+h1{font:750 clamp(36px,5vw,58px)/1.25 Nepali;margin:12px 0 0;letter-spacing:0}
+.intro p,#hint{color:#ffe1c6}
+.studio{display:grid;grid-template-columns:1.12fr 1fr;gap:5%;align-items:start}
+.proof{position:sticky;top:14px;text-align:center;min-width:0}
+.switch,.tools,.formActions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+button,.tools a{background:none;color:inherit;padding:0 17px;min-height:44px;font:600 15px DM,BodyNepali,sans-serif;border:1px solid #fce7be65;border-radius:32px;display:inline-flex;align-items:center;justify-content:center}
+.switch{margin-bottom:20px;gap:0}
+.switch button{border:none;border-radius:0;border-bottom:2px solid #ffedca40;color:#efc0ac}
+.switch [aria-pressed=true]{border-color:#ffdb94;color:#ffe6b3}
+.paper{perspective:1300px;line-height:0}
+canvas{max-width:100%;width:auto;height:auto;max-height:73svh;box-shadow:0 2px #c99a66,0 4px #eec995,0 20px 42px #24000788}
+.cover canvas{width:100%;cursor:pointer}
+#hint{margin:16px auto;font-size:14px}
+form,#sharing{border-radius:22px;background:#fffaf0;color:#5d1921;padding:32px;box-shadow:0 18px 45px #30030a33}
+h2{font:650 30px Fraunces,Nepali;letter-spacing:-.5px;margin-bottom:10px}
+form p,small{font-size:14px}
+.formActions{justify-content:space-between}
+form button,#sharing button,#sharing a{color:#911627;border:0}
+.formActions button{padding:0;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+h3{margin:16px 0 12px;border-top:1px solid #e6d7c8;padding-top:17px;font:650 21px Nepali}
+input,textarea,select{font-family:BodyNepali,DM,sans-serif;line-height:1.55;border-color:#e2cfb8}
+label{font-weight:600;color:#552c27}
+label span{font:500 13px DM;color:#825f52}
+.primary,#sharing #copy,#open{background:#8d1220;color:white;min-height:51px}
+.primary{width:100%}
+#open{background:linear-gradient(#ffe6aa,#e9b361);color:#610717;padding:0 26px;font-size:18px;box-shadow:0 3px #a97532}
+#sharing{max-width:540px;text-align:center;margin:30px auto}
+#sharing .tools{margin:15px auto}
+.viewer .studio{display:block;max-width:700px;margin:auto}
+.viewer .proof{position:static}
+.viewer:not(.cover) canvas{width:min(100%,610px);max-height:none}
+.guest .intro,.guest .switch,.guest.cover #save,.guest.cover #print,.guest.cover #map,.guest:not(.cover) #hint{display:none}
+.guest .proof{margin-top:32px}
+.guest.cover .proof{margin-top:clamp(42px,12vh,130px)}
+.guest:not(.cover) .tools{margin-top:25px}
+#readable summary,#returnCover{font:550 16px BodyNepali;color:#ffeac2;cursor:pointer;padding:14px}
+#returnCover{border:0;font-size:14px}
+#words{white-space:pre-line;overflow-wrap:anywhere;font:500 19px/1.9 BodyNepali,DM;background:#fff6dc;color:#671421;border-radius:12px;padding:20px}
+@media print{#readable,#returnCover{display:none!important}.viewer .studio,.viewer .proof{display:block;max-width:100%;margin:0!important}}
+@media(max-width:790px){main{width:min(94%,530px)}.intro{margin:24px 0}.intro p{font-size:14px}.studio{display:flex;flex-direction:column;gap:26px}.proof{position:static;width:100%}form,#sharing{width:100%;padding:22px}header{padding:15px 0}.tools{gap:7px}.tools button,.tools a{font-size:14px;padding:0 13px}canvas{max-height:none;width:100%}.guest .proof{margin-top:18px}}
+@media print{@page{margin:0;size:portrait}body{background:white;padding:0}header,.intro,.switch,.tools,form,#sharing,#hint{display:none!important}main,.studio,.proof,.guest .proof{display:block;width:100%;margin:0!important;position:static}canvas,.viewer:not(.cover) canvas{box-shadow:none;max-height:98vh;max-width:100%;width:auto}}
