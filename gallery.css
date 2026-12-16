@@ -1,0 +1,26 @@
+@font-face{font-family:Nepali;src:url(noto-serif-devanagari.woff2);font-weight:100 900}
+body{background:#fff9f2;color:#55212a;padding-bottom:70px}
+header,main{width:min(1060px,90%)}
+header{border-bottom:1px solid #eedbd0;padding:20px 0}
+header>a:last-child{font-size:14px;font-weight:600}
+.lead{text-align:center;margin:46px auto 36px}
+.kicker{font:650 17px Nepali;color:#a84c35}
+h1{font-size:clamp(37px,5vw,64px);margin:12px 0 16px}
+em{color:#a32236}
+#collection{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+#collection a{display:flex;flex-direction:column;border-radius:18px;overflow:hidden;color:var(--ink);background:white;box-shadow:0 8px 20px #7c453310,0 0 0 1px #67312110;transition:transform .25s}
+#collection a:hover{transform:translateY(-5px)}
+.wedding{grid-column:span 2;position:relative}
+.wedding .portrait{background:linear-gradient(90deg,#610011 0%,#8b001000 50%),url(dhaka.webp) right center/cover;flex:1}
+.wedding .caption{background:#730915;color:#fff0bd}
+.occasion .portrait{background-image:url(occasions.webp);background-size:200% auto;aspect-ratio:2.13}
+.caption{display:flex;justify-content:space-between;align-items:center;padding:19px 24px;flex:0 0 auto}
+.caption h2{font:750 25px/1.3 Nepali;letter-spacing:0;margin:0}
+.caption span{font-size:15px}
+.caption .arrow{border-radius:50%;border:1px solid currentColor;width:36px;height:36px;display:grid;place-items:center;font-size:20px}
+@media(min-width:721px){.wedding .portrait{background-color:#730915;background-size:contain;background-repeat:no-repeat;background-position:right center}.wedding .caption{position:absolute;inset:0 auto 0 0;width:42%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:24px;background:linear-gradient(90deg,#730915 76%,transparent)}.wedding h2{font-size:clamp(25px,2.7vw,38px)}}
+@media(max-width:720px){header .brand{font-size:26px}.lead{margin:29px auto 25px}.lead p{font-size:15px}.kicker{font-size:15px}#collection{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.wedding .portrait{flex:auto;aspect-ratio:1.85;background:url(dhaka.webp) center 30%/cover}.occasion .portrait{aspect-ratio:1.7}.caption{padding:13px 11px}.caption h2{font-size:20px}.caption span{font-size:13px}.caption .arrow{font-size:17px;width:25px;height:25px}.wedding .caption{padding:12px 18px}.wedding .caption div{display:flex;gap:12px;align-items:center}}
+@media(max-width:370px){.occasion .arrow{display:none}}
+#collection{--bottom:59.25%}
+@media(max-width:720px){#collection{--bottom:62.2%}}
+@media(min-width:721px){.wedding .portrait{background:#730915 url(dhaka.webp) right center/auto 100% no-repeat}.wedding .caption{width:45%;background:linear-gradient(90deg,#730915 82%,transparent)}}

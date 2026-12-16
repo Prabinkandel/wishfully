@@ -1,5 +1,9 @@
 # Wishfully
 
+**Invitation gallery:** [Choose an occasion](https://prabinkandel.github.io/wishfully/invitations.html) for Wedding, Pasni, Bratabandha, Housewarming, or Birthday. On a phone, switch between Preview and Edit details. Drafts stay separate by occasion in the current browser tab. Clear the sample to start fresh, then replace the default message if needed. Preview & share creates the guest link, with no account or server-side invitation record. Anyone with the link can read all included details.
+
+The invitation studio uses a shared renderer and local fonts. Keep the stable IDs and field ordering in occasions.js and bihe.js when updating it: older wedding links encode an ordered list, while newer occasions also include the occasion ID. The B.S. and A.D. fields are independent. Verify both before sending.
+
 **Bihe Nimto:** Open [the invitation studio](https://prabinkandel.github.io/wishfully/bihe.html), replace the sample details and verify your dates, times and venue. The B.S. and A.D. fields are independent, not a calendar converter. Choose the groom’s side for जन्ती प्रस्थान or the bride’s side for जन्ती आगमन. Preview both pages, download each as PNG or print, or send the message and link. Guest links contain all entered details; they do not use the gift wheel or collect opening receipts.
 
 Design references: [Nepali printed Dhaka wedding card](https://www.daraz.com.np/products/fr-kg-pack-of-200-pieces-of-laminated-nepal-traditional-style-nepali-dhaka-card-back-side-white-wedding-invitation-card-size-88-x-78-i503803718.html), [Nepali class 10 invitation sample](https://dhangadhimaimun.gov.np/sites/dhangadhimaimun.gov.np/files/documents/Nepali_Class10.pdf#page=59), and [Nimtto’s wording guide](https://nimtto.com/blog/bihe-ko-card-ma-ke-lekhne/). Artwork is original. Noto Serif Devanagari and Noto Sans Devanagari are bundled under their included SIL Open Font Licenses.

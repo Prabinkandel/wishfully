@@ -49,3 +49,45 @@ label span{font:500 13px DM;color:#825f52}
 @media print{#readable,#returnCover{display:none!important}.viewer .studio,.viewer .proof{display:block;max-width:100%;margin:0!important}}
 @media(max-width:790px){main{width:min(94%,530px)}.intro{margin:24px 0}.intro p{font-size:14px}.studio{display:flex;flex-direction:column;gap:26px}.proof{position:static;width:100%}form,#sharing{width:100%;padding:22px}header{padding:15px 0}.tools{gap:7px}.tools button,.tools a{font-size:14px;padding:0 13px}canvas{max-height:none;width:100%}.guest .proof{margin-top:18px}}
 @media print{@page{margin:0;size:portrait}body{background:white;padding:0}header,.intro,.switch,.tools,form,#sharing,#hint{display:none!important}main,.studio,.proof,.guest .proof{display:block;width:100%;margin:0!important;position:static}canvas,.viewer:not(.cover) canvas{box-shadow:none;max-height:98vh;max-width:100%;width:auto}}
+.mode{display:none}
+@media screen{
+body{background:linear-gradient(160deg,var(--accent),#210f1c);min-height:100svh}
+body:not(.guest){background:#fff9f2;color:var(--accent)}
+body:not(.guest) header{border-color:#ebd6ca}
+body:not(.guest) .intro{margin:25px auto 30px}
+body:not(.guest) .eyebrow,body:not(.guest) .intro p,body:not(.guest) #hint,body:not(.guest) #readable summary{color:#78584d}
+body:not(.guest) h1{font-size:clamp(34px,4vw,48px)}
+body:not(.guest) .proof{border-radius:25px;padding:15px 20px;background:color-mix(in srgb,var(--accent) 6%,#fff8f0)}
+body:not(.guest) .switch button{font-size:14px;color:#71554d;border-bottom-color:#c2a68c55}
+body:not(.guest) .switch [aria-pressed=true]{color:var(--accent);border-color:currentColor}
+body:not(.guest) .tools button:not(#open,.primary,#copy){border-color:#ceb7a9;color:var(--accent)}
+body:not(.guest) canvas{box-shadow:0 2px #c99a66,0 4px #eec995,0 13px 24px #411d1836}
+body:not(.viewer) canvas{max-height:64svh}
+body:not(.viewer) .studio{gap:32px;grid-template-columns:1fr 1fr}
+form,#sharing{background:white;box-shadow:0 6px 28px #702f1a0a;border:1px solid #eddcd0;color:var(--accent)}
+form button,.formActions button,#sharing button,#sharing a{color:var(--accent)}
+form .primary,#sharing #copy{background:var(--accent);color:white}
+input,select,textarea{background:#fffdf9}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+form h3{padding-top:22px;margin-top:18px}
+.viewer:not(.guest) .intro{display:none}
+.viewer:not(.guest) .studio{margin-top:24px}
+.paper{overflow:clip;overflow-clip-margin:35px}
+}
+@media screen and (max-width:790px){
+body:not(.guest) .intro{margin:17px 0 12px}
+body:not(.guest) .intro p,.eyebrow{display:none}
+body:not(.guest) h1{margin:0}
+.mode{display:flex;position:sticky;top:6px;z-index:2;padding:4px;border-radius:50px;box-shadow:0 3px 10px #67443818;background:#f2e6da;margin:0 auto 16px;width:min(100%,360px)}
+.mode button{flex:1;font-size:14px;border:none}
+.mode [aria-pressed=true]{background:var(--accent);color:white}
+.viewer .mode,.editing:not(.viewer) .proof,body:not(.editing,.viewer) form{display:none}
+body:not(.guest) .proof{padding:4px 12px 16px}
+body:not(.viewer) canvas{width:auto;max-height:62svh}
+body:not(.viewer).cover canvas{width:100%}
+body:not(.guest) .switch{margin-bottom:13px}
+body:not(.guest) #hint{font-size:12px;margin:14px auto}
+.paper{overflow-clip-margin:9px}
+form{scroll-margin-top:65px}
+form input,form textarea{scroll-margin-top:80px}
+}

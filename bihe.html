@@ -3,16 +3,17 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>बिहेको निम्तो · Bihe Nimto — Wishfully</title>
 <meta name="theme-color" content="#650c16">
-<meta property="og:title" content="शुभ विवाह · सादर निमन्त्रणा">
-<meta property="og:description" content="विवाहको निम्तो हेर्नुहोस् ।">
-<meta property="og:image" content="https://prabinkandel.github.io/wishfully/dhaka.webp">
-<link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css?v=4"><link rel="stylesheet" href="bihe.css">
-<script defer src="bihe.js"></script></head>
+<meta property="og:title" content="सादर निमन्त्रणा · Wishfully">
+<meta property="og:description" content="हजुरको निम्तो हेर्नुहोस् ।">
+<meta property="og:image" content="https://prabinkandel.github.io/wishfully/invitations.jpg">
+<link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css?v=5"><link rel="stylesheet" href="bihe.css?v=5">
+<script defer src="occasions.js"></script><script defer src="bihe.js?v=5"></script></head>
 <body>
-<header><a class="brand" href="./">Wishfully</a><a id="home" href="./">← All wishes</a></header>
+<header><a class="brand" href="./">Wishfully</a><a id="home" href="invitations.html">← All invitations</a></header>
 <main>
 <section class="intro"><div class="eyebrow">✦　 BIHE NIMTO　 ✦</div><h1>बिहेको निम्तो</h1>
-<p>Personalize a traditional Nepali wedding card.</p><a class="jump" href="#editor">Edit invitation ↓</a></section>
+<p>Personalize a traditional Nepali wedding card.</p></section>
+<div class="mode"><button id="previewMode" aria-pressed="true">Preview</button><button id="editMode" aria-pressed="false">Edit details</button></div>
 <div class="studio">
 <section class="proof">
 <div class="switch"><button id="outside" aria-pressed="false">Cover</button><button id="inside" aria-pressed="true">Invitation</button></div>
@@ -23,11 +24,11 @@
 <button id="returnCover" hidden>बाहिरी आवरण हेर्नुहोस्</button>
 </section>
 <form id="editor">
-<h2>Wedding details</h2><p>Replace the sample names and dates with your own. You can type in Nepali or English.</p>
+<h2>Wedding details</h2><p>Type in Nepali or English. Fields marked * are required.</p>
 <div class="formActions"><button type="button" id="clear">Clear sample</button><button type="button" id="sample">Use example</button></div>
 <div id="fields"></div>
 <button class="primary" type="submit" disabled>Preview & share →</button>
-<a class="jump" href="#card">↑ View changes</a>
+<small id="draftStatus" role="status"></small>
 <small>Only share with your guests. Anyone with the link can read the invitation.</small>
 </form></div>
 <section id="sharing" hidden>

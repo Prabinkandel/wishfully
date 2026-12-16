@@ -1,6 +1,10 @@
 const $=selector=>document.querySelector(selector);
 const canvas=$('#card'), ctx=canvas.getContext('2d'), form=$('#editor');
-const groups=[
+const requested=new URLSearchParams(location.search).get('event');
+const kind=Object.hasOwn(occasions,requested)?requested:'wedding';
+const item=occasions[kind],wedding=kind==='wedding';
+const draftKey='wishfully.nimto.v1.'+kind;
+const groups=wedding?[
   ['निमन्त्रणा',[
     ['guest','आमन्त्रित पाहुना','Guest or family','श्री शर्मा परिवार',60],
     ['side','निमन्त्रक पक्ष','Hosts','संयुक्त',0],
@@ -23,12 +27,12 @@ const groups=[
     ['hosts','निमन्त्रक','Invited by','सीता र हरि पोखरेल, माया र राम अधिकारी',100,true],
     ['contact','सम्पर्क','Phone · optional','',40]
   ]]
-];
+]:occasionFields(item);
 const fields=groups.flatMap(g=>g[1]);
 const sides=['संयुक्त','वर पक्ष','वधू पक्ष'];
 const sample=Object.fromEntries(fields.map(([k,,,v])=>[k,v]));
 const images={};
-for(const key of ['dhaka','nimto']){
+for(const key of wedding?['dhaka','nimto']:['occasions']){
   const im=new Image();im.src=key+'.webp';images[key]=im;
 }
 let cover=false,guest=false,values=sample,ready=false,edited=false;
@@ -60,6 +64,7 @@ function update(){
   if(ready)draw();
 }
 function blocks(v){
+  if(!wedding)return eventRows(v,item);
   const couple=v.side==='वधू पक्ष'?['bride','groom']:['groom','bride'];
   const line=(text,size=32,weight=520,color='#581e14',gap=5,serif=false)=>({text,size,weight,color,gap,serif});
   const red='#a00916';
@@ -109,18 +114,20 @@ function layout(rows,scale){
 function draw(){
   const v=values,rows=blocks(v);
   canvas.width=cover?1536:1024;canvas.height=cover?1024:1536;
-  ctx.drawImage(cover?images.dhaka:images.nimto,0,0);
   ctx.textAlign='center';
+  if(wedding)ctx.drawImage(cover?images.dhaka:images.nimto,0,0);
+  else paintEvent(ctx,images.occasions,item,v,cover);
   const transcript=rows.map(r=>r.text).join('\n');
-  $('#words').textContent=cover?'शुभ विवाह · '+v.guest:transcript;
-  canvas.setAttribute('aria-label',cover?'शुभ विवाह · '+v.guest:'शुभ विवाह · '+v.groom+' र '+v.bride);
-  if(cover){
+  $('#words').textContent=cover?item.ne+' · '+v.guest:transcript;
+  canvas.setAttribute('aria-label',item.ne+' · '+(cover?v.guest:wedding?v.groom+' र '+v.bride:v.person));
+  if(cover&&wedding){
     ctx.fillStyle='#ffe49c';ctx.font='600 47px Nepali, Fraunces';ctx.fillText('॥ सादर निमन्त्रणा ॥',768,807);
     ctx.fillStyle='#fff3ca';ctx.font='650 54px Nepali, Fraunces';ctx.fillText(v.guest||v.groom+' र '+v.bride,768,900,1020);
-  }else{
+  }else if(!cover){
+    const height=wedding?827:765;
     let scale=1.16,result=layout(rows,scale);
-    while(result.height>827&&scale>.36)result=layout(rows,scale-=.018);
-    const start=309+(827-result.height)/2;
+    while(result.height>height&&scale>.36)result=layout(rows,scale-=.018);
+    const start=(wedding?309:477)+(height-result.height)/2;
     for(const line of result.lines){
       ctx.font=line.font;ctx.fillStyle=line.color;
       ctx.fillText(line.text,512,start+line.y,880);
@@ -141,10 +148,11 @@ function switchPage(value){
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)canvas.animate([{transform:'rotateX(-32deg)',opacity:.3},{transform:'none',opacity:1}],{duration:480,easing:'ease-out'});
 }
 function download(){
-  const a=document.createElement('a');a.download=cover?'Bihe-Nimto-cover.png':'Bihe-Nimto.png';a.href=canvas.toDataURL('image/png');a.click();
+  const a=document.createElement('a');a.download=(wedding?'Bihe':item.en)+'-Nimto'+(cover?'-cover':'')+'.png';a.href=canvas.toDataURL('image/png');a.click();
 }
 async function encode(v){
-  const bytes=new TextEncoder().encode(JSON.stringify(fields.map(([k])=>v[k])));
+  const list=fields.map(([k])=>v[k]);
+  const bytes=new TextEncoder().encode(JSON.stringify(wedding?list:{kind,list}));
   const compressed=typeof CompressionStream!=='undefined';
   const payload=compressed?new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()):bytes;
   return (compressed?'z':'u')+btoa(String.fromCharCode(...payload)).replaceAll('/','_').replaceAll('+','-').replaceAll('=','');
@@ -162,7 +170,8 @@ async function decode(code){
     }
     bytes=new Uint8Array(data);
   }
-  const list=JSON.parse(new TextDecoder().decode(bytes));
+  const payload=JSON.parse(new TextDecoder().decode(bytes));
+  const list=wedding?payload:payload?.kind===kind?payload.list:null;
   if(!Array.isArray(list)||list.length!==fields.length)throw Error();
   return Object.fromEntries(fields.map(([k,,,,max,required],i)=>{
     const s=list[i];if(typeof s!=='string'||(required&&!s.trim())||(k==='side'?!sides.includes(s):s.length>max))throw Error();
@@ -173,9 +182,10 @@ async function share(e){
   e.preventDefault();update();
   if(!form.reportValidity())return;
   const v=values;
-  const base=['127.0.0.1','localhost',''].includes(location.hostname)?'https://prabinkandel.github.io/wishfully/bihe.html':location.href.split('#')[0];
+  const base='https://prabinkandel.github.io/wishfully/bihe.html'+(wedding?'':'?event='+kind);
   const url=base+'#nimto='+await encode(v);
-  const message=['🙏 सादर निमन्त्रणा',v.guest,v.groom+' र '+v.bride+'को शुभ विवाह',v.note,v.date+' · '+v.time,v.place,v.feast&&'प्रीतिभोज : '+v.feast,'निमन्त्रक : '+v.hosts,'\nनिम्तो हेर्नुहोस् 👇',url].filter(Boolean).join('\n');
+  const title=wedding?v.groom+' र '+v.bride+'को शुभ विवाह':item.ne+' · '+v.person;
+  const message=['🙏 सादर निमन्त्रणा',v.guest,title,v.extra,v.note,v.date+' · '+v.time,v.place,v.meal,v.feast&&'प्रीतिभोज : '+v.feast,'निमन्त्रक : '+v.hosts,'\nनिम्तो हेर्नुहोस् 👇',url].filter(Boolean).join('\n');
   $('#sharing textarea').value=message;
   $('#wa').href='https://wa.me/?text='+encodeURIComponent(message);
   $('#copy').textContent='Copy message & link';
@@ -184,22 +194,52 @@ async function share(e){
     catch{$('#sharing textarea').select();$('#copy').textContent='Copy the selected message'}
   };
   $('#native').hidden=!navigator.share;
-  $('#native').onclick=async()=>{try{await navigator.share({title:'शुभ विवाह',text:message})}catch(err){if(err.name!=='AbortError')$('#copy').click()}};
+  $('#native').onclick=async()=>{try{await navigator.share({title:item.ne,text:message})}catch(err){if(err.name!=='AbortError')$('#copy').click()}};
   form.hidden=true;$('#sharing').hidden=false;document.body.classList.add('viewer');switchPage(true);
   $('#sharing').scrollIntoView({block:'nearest'});
 }
+function mode(editing){
+  document.body.classList.toggle('editing',editing);
+  $('#editMode').setAttribute('aria-pressed',String(editing));
+  $('#previewMode').setAttribute('aria-pressed',String(!editing));
+  if(matchMedia('(max-width:790px)').matches)window.scrollTo(0,0);
+}
+function saveDraft(){
+  edited=true;update();
+  try{
+    sessionStorage.setItem(draftKey,JSON.stringify(values));
+    $('#draftStatus').textContent='Draft saved in this tab';
+  }catch{$('#draftStatus').textContent='Draft storage unavailable.'}
+}
 async function start(){
+  document.title=item.label+' · '+item.en+' — Wishfully';
+  document.body.style.setProperty('--accent',item.color);
+  $('.eyebrow').textContent='✦　'+item.en.toUpperCase()+'　✦';
+  $('h1').textContent=item.label;
+  $('.intro p').textContent='Personalize your invitation and share it with your guests.';
+  $('form h2').textContent=item.en+' details';
   setup();
-  form.oninput=()=>{edited=true;update()};
+  $('#previewMode').onclick=()=>mode(false);
+  $('#editMode').onclick=()=>mode(true);
+  form.oninput=saveDraft;
   form.onsubmit=e=>{e.preventDefault();if(ready)share(e)};
-  $('#sample').onclick=()=>{edited=false;fill(sample)};
-  $('#clear').onclick=()=>{edited=true;fill({});form.elements.guest.focus()};
+  $('#sample').onclick=()=>{edited=false;fill(sample);try{sessionStorage.removeItem(draftKey)}catch{}$('#draftStatus').textContent=''};
+  $('#clear').onclick=()=>{fill({});saveDraft();form.elements.guest.focus()};
   const hash=location.hash;
+  if(requested&&!Object.hasOwn(occasions,requested)){
+    $('main').innerHTML='<section class="intro"><h2>Invitation unavailable</h2><a href="invitations.html">Browse invitations →</a></section>';
+    return;
+  }
   if(hash.startsWith('#nimto=')){
     try{values=await decode(hash.slice(7))}
     catch{$('main').innerHTML='<section class="intro"><h2>अधुरो निम्तो</h2><p>Please request the complete invitation link or open it in a current browser.</p></section>';return}
     guest=cover=true;form.hidden=true;document.body.classList.add('viewer','guest');
-    $('#home').textContent='Create your own';$('#home').href='bihe.html';
+    $('#home').textContent='Create your own';
+  }else{
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(draftKey));
+      if(saved){edited=true;fill(saved);$('#draftStatus').textContent='Draft restored in this tab'}
+    }catch{}
   }
   await Promise.all([...Object.values(images).map(im=>im.decode()),...['Nepali','BodyNepali','Fraunces','DM'].map(f=>document.fonts.load('600 32px '+f))]);
   ready=true;draw();
@@ -209,7 +249,7 @@ async function start(){
   $('#print').onclick=()=>window.print();
   $('#save').onclick=download;
   $('button.primary').disabled=false;
-  $('#edit').onclick=()=>{form.hidden=false;$('#sharing').hidden=true;document.body.classList.remove('viewer');switchPage(false);form.scrollIntoView()};
+  $('#edit').onclick=()=>{form.hidden=false;$('#sharing').hidden=true;document.body.classList.remove('viewer');switchPage(false);mode(true);if(!matchMedia('(max-width:790px)').matches)form.scrollIntoView()};
 }
 window.addEventListener('hashchange',()=>{if(guest||location.hash.startsWith('#nimto='))location.reload()});
 start().catch(()=>{$('#hint').textContent='Unable to load the card. Check your connection and refresh.'});
