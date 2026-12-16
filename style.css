@@ -34,4 +34,33 @@ dialog img{filter:drop-shadow(0 10px 10px #a3324226);margin-bottom:16px}
 @keyframes arrive{from{opacity:0;transform:perspective(1000px) translateY(30px) rotateX(-14deg) scale(.94)}}
 @keyframes unfold{from{opacity:0;transform:perspective(800px) rotateX(-75deg)}}
 @media(max-width:430px){.reverse{inset:5% 4%;gap:4%;font-size:8.5vw}.reverse span{font-size:clamp(13px,3.8vw,16px)}}
+#inbox{position:relative;background:none;color:#642839;padding:0 5px;gap:7px;box-shadow:none}
+#inbox span{font:600 16px DM}
+#inbox.unread:after{content:"";position:absolute;top:7px;left:21px;width:10px;height:10px;background:#e71746;border:2px solid white;border-radius:50%}
+#toast{position:fixed;bottom:18px;max-width:90%;left:50%;transform:translateX(-50%);box-shadow:0 8px 25px #78223933}
+[hidden]{display:none!important}
+dialog h2{margin-bottom:13px}
+#list{counter-reset:gift;margin:20px 0 6px}
+#list .row{background:white;border:1px solid #eddadb;border-radius:16px;margin:9px 0;padding-left:12px;gap:2px}
+#list .row:before{counter-increment:gift;content:counter(gift);background:#ffe6e9;color:#a12b48;font:700 13px DM;border-radius:50%;width:26px;line-height:26px}
+#list input{margin:0;border:0;background:none}
+#list .row button{font-size:20px;color:#a64e64}
+#list .row:focus-within{outline:2px solid #d64263}
+#list input:focus{outline:0}
+#add,#preview,#again,#reply.secondary,#alerts{margin-top:5px}
+#alerts+small,#delivery,#error:empty{margin:0}
+summary{cursor:pointer;padding:11px;color:#76515b;font-size:14px}
+#error{color:#b62442}
+ol{padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:25px 0 6px}
+li{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.35;min-width:0}
+li span{flex:none;text-align:center;width:25px;line-height:25px;border-radius:50%;font-size:13px;font-weight:700}
+.prize,.receipt{display:block;border:1px solid #efdad6;border-radius:20px;background:#ffffffb3;box-shadow:0 6px 15px #95273508;padding:24px 18px;margin:20px 0}
+.prize>span{display:block;font-size:66px;margin-bottom:10px}
+.prize #result{color:#b51a42;font-size:31px}
+.receipt{padding:16px;margin:14px 0}
+.receipt small{margin:0 0 5px}
+.receipt button{margin:0 auto}
+blockquote{margin:10px 0 0;padding:14px;background:#fff0f2;border-radius:12px;white-space:pre-wrap}
+@media(max-width:760px){nav{gap:10px}#inbox span{display:none}#inbox{width:40px}#inbox.unread:after{left:24px}}
+@media(max-width:390px){header{width:94%}nav{gap:3px}nav [data-create] span{display:none}nav [data-create]{padding:0 10px}.wheel{width:60vw}ol{grid-template-columns:1fr}}
 .disc{position:relative;overflow:hidden;pointer-events:none}

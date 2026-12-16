@@ -6,6 +6,12 @@ Serve this directory with any static web server. For example, run `python -m htt
 
 **For phone-friendly links:** Visit https://prabinkandel.github.io/wishfully/. Copy the message and link, share through WhatsApp, or use your phone's share sheet. A link-only option keeps the note a surprise. Local previews also generate links pointing at the public site.
 
-The URL fragment contains an encoded, not encrypted, greeting, all gifts, and the selected winner. Anyone with the link or file can inspect or modify it. Do not use it for secrets or prize enforcement. Creating a new link picks a new random result. Gifts are promises fulfilled by the sender.
+**Inbox and alerts:** Use the envelope in the same browser where you created the wish. Enable alerts for each wish to receive Web Push on supported devices. Without push, reopen Inbox to check updates. On iPhone, add the app to your Home Screen and create the wish there. Clearing site data removes inbox access. The sender's preview does not record opens, draw the actual gift or send replies.
+
+The URL fragment contains the greeting, gifts and a reply encryption key. Anyone with the link can read the wish, spin and send one reply. The first online spin uses a server-side random draw; subsequent spins show that same gift. Offline files have an independent local draw without notifications or replies. Older links retain their original result.
+
+The API stores the gift count, winning index, opening/reply times, encrypted reply and optional push subscription in private storage for 30 days after the last write. The original greeting and sender inbox key stay out of the API storage. Read messages can remain in the sender's browser. This is a personal app, not a verified identity or prize enforcement system.
+
+**Backend:** GitHub Pages serves the frontend. Deploy the service directory separately to Vercel with a private Blob store, BLOB_READ_WRITE_TOKEN and matching VAPID_PUBLIC and VAPID_PRIVATE environment variables. Set the public key and API URL in inbox.js and the allowed frontend origin in service/api/wish.js. Never commit private keys. For larger public use, configure platform rate limits.
 
 Fonts: DM Sans, Fraunces and Caveat, distributed under the included SIL Open Font Licenses.
