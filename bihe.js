@@ -190,6 +190,10 @@ async function share(e){
 }
 async function start(){
   setup();
+  form.oninput=()=>{edited=true;update()};
+  form.onsubmit=e=>{e.preventDefault();if(ready)share(e)};
+  $('#sample').onclick=()=>{edited=false;fill(sample)};
+  $('#clear').onclick=()=>{edited=true;fill({});form.elements.guest.focus()};
   const hash=location.hash;
   if(hash.startsWith('#nimto=')){
     try{values=await decode(hash.slice(7))}
@@ -204,10 +208,7 @@ async function start(){
   canvas.onclick=()=>{if(cover)switchPage(false)};
   $('#print').onclick=()=>window.print();
   $('#save').onclick=download;
-  $('#sample').onclick=()=>{edited=false;fill(sample)};
-  $('#clear').onclick=()=>{edited=true;fill({});form.elements.guest.focus()};
-  form.oninput=()=>{edited=true;update()};
-  form.onsubmit=share;
+  $('button.primary').disabled=false;
   $('#edit').onclick=()=>{form.hidden=false;$('#sharing').hidden=true;document.body.classList.remove('viewer');switchPage(false);form.scrollIntoView()};
 }
 window.addEventListener('hashchange',()=>{if(guest||location.hash.startsWith('#nimto='))location.reload()});
