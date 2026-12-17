@@ -14,22 +14,53 @@ function show(title,content,back){
   modal.scrollTop=0;
   $('#title').focus({preventScroll:true});
 }
-modal.onclose=()=>clearTimeout(timer);
+modal.onclose=()=>{
+  clearTimeout(timer);
+  if($('#note')){
+    for(const key of ['to','from','note'])draft[key]=$('#'+key).value;
+    draft.occasion=($('#greeting')||$('#occasion')).value;
+  }
+};
 const field=(key,label,placeholder,max=36)=>`<label>${label}<input required pattern=".*\\S.*" id="${key}" maxlength="${max}" placeholder="${placeholder}" value="${escapeText(draft[key])}"></label>`;
 const occasions=['Happy Birthday','Happy Anniversary','Happy Valentine’s Day','Just because','Custom'];
+const starters={
+  Sweet:'My favorite part of today is getting to celebrate you. I hope this year brings you as much joy as you bring me. Happy birthday, my love! ❤️',
+  Playful:'I was going to get you the best birthday present ever, but you already have me. 😉 There’s still a little surprise waiting for you!',
+  Romantic:'I’d choose you in every lifetime. I’m so glad I get to spend this one celebrating your little victories, your big dreams, and another birthday by your side.',
+  नेपाली:'जन्मदिनको धेरै धेरै शुभकामना, मेरो माया! तिम्रो मुस्कान सधैँ यसरी नै चम्किरहोस्। तिमीसँग बिताएको हरेक पल मेरा लागि विशेष छ। ❤️'
+};
+const isBirthday=w=>/birthday|जन्मदिन/i.test(w.occasion);
+function stepLabel(step){
+  return '<div class="wishSteps" aria-label="Step '+step+' of 3">'+['Note','Gifts','Share'].map((name,i)=>'<span '+(i+1===step?'aria-current="step"':'')+'>'+name+'</span>').join('')+'</div>';
+}
 function edit(){
-  show('Write your wish',`<form><div class="row">${field('to','To','Their name')}${field('from','From','Your name')}</div>
+  show('Write your wish',`${stepLabel(1)}<form><div class="row">${field('to','To','Their name')}${field('from','From','Your name')}</div>
   <label>Occasion<select id="occasion">${occasions.map(s=>'<option>'+s+'</option>').join('')}</select></label>
-  <div id="custom"></div><label>Your message<textarea required id="note" rows="5" maxlength="600" placeholder="You make ordinary days feel special…">${escapeText(draft.note)}</textarea></label>
+  <div id="custom"></div><label>Your message<textarea required id="note" rows="4" maxlength="600" placeholder="You make ordinary days feel special…">${escapeText(draft.note)}</textarea></label>
+  <div id="starters"><div class="quickLabel">Message starters <button type="button" id="undo" hidden>Undo</button></div><div class="chips">${Object.keys(starters).map(s=>button('tone-'+s,s,true)).join('')}</div></div>
   <button>Pick the gifts →</button></form>`);
   const select=$('#occasion');
   select.value=occasions.includes(draft.occasion)?draft.occasion:'Custom';
   select.onchange=()=>{
+    $('#starters').hidden=select.value!=='Happy Birthday';
     $('#custom').innerHTML=select.value==='Custom'?'<label>Greeting<input id="greeting" required pattern=".*\\S.*" maxlength="60" placeholder="Congratulations"></label>':'';
     if($('#greeting')&&!occasions.includes(draft.occasion))$('#greeting').value=draft.occasion;
   };
   select.onchange();
-  $('#note').oninput=e=>e.target.setCustomValidity(e.target.value.trim()?'':'Please write a message.');
+  const note=$('#note');
+  let saved=note.value;
+  note.oninput=()=>{
+    saved=note.value;
+    $('#undo').hidden=true;
+    note.setCustomValidity(note.value.trim()?'':'Please write a message.');
+  };
+  for(const [tone,message] of Object.entries(starters)){
+    $('#tone-'+tone).onclick=()=>{
+      note.value=message;note.setCustomValidity('');$('#undo').hidden=false;
+      note.scrollTop=0;
+    };
+  }
+  $('#undo').onclick=()=>{note.value=saved;note.oninput()};
   $('form').onsubmit=e=>{
     e.preventDefault();
     for(const key of ['to','from','note'])draft[key]=$('#'+key).value.trim();
@@ -38,17 +69,37 @@ function edit(){
   };
 }
 function gifts(){
-  show('Pick the gifts',`<p>Add 2–8 gifts you’ll give. Each has an equal chance.</p><form><div id="list"></div>${button('add','+ Add gift',true)}<small id="error" role="alert"></small><button>Create link →</button>${button('preview','Preview wish',true)}</form>`,['← Edit wish',edit]);
+  show('Pick the gifts',`${stepLabel(2)}<p>Choose 2–8 gifts. They’ll win one at random.</p><form><div id="list"></div>
+  <div class="chips" id="ideas"></div>
+  <small id="error" role="alert"></small><button>Create link →</button>${button('preview','Preview wish',true)}</form>`,['← Edit wish',edit]);
+  function ideas(){
+    const list=$('#ideas');
+    list.innerHTML='';
+    if(draft.gifts.length>=8)return;
+    const selected=draft.gifts.map(s=>s.trim().toLowerCase());
+    const choices=['Cake date','Flowers','A love letter','Spa day','Ice cream','Coffee date','Book shopping','A picnic'].filter(s=>!selected.includes(s.toLowerCase())).slice(0,2);
+    for(const choice of ['',...choices]){
+      const add=document.createElement('button');
+      add.type='button';add.className='secondary';add.textContent='+ '+(choice||'Custom');
+      if(!choice)add.id='add';
+      add.onclick=()=>{
+        const empty=draft.gifts.findIndex(s=>!s.trim());
+        const index=empty===-1?draft.gifts.length:empty;
+        draft.gifts[index]=choice;render();
+        if(!choice)$('#list').children[index].firstElementChild.focus();
+      };
+      list.append(add);
+    }
+  }
   function render(){
     $('#list').innerHTML=draft.gifts.map((s,i)=>`<div class="row"><input required aria-label="Gift ${i+1}" maxlength="45" placeholder="Gift ${i+1}" value="${escapeText(s)}"><button type="button" class="secondary" aria-label="Remove gift ${i+1}" ${draft.gifts.length<=2?'disabled':''}>×</button></div>`).join('');
     document.querySelectorAll('#list input').forEach((input,i)=>{
-      input.oninput=()=>draft.gifts[i]=input.value;
+      input.oninput=()=>{draft.gifts[i]=input.value;ideas()};
       input.nextElementSibling.onclick=()=>{draft.gifts.splice(i,1);render()};
     });
-    $('#add').disabled=draft.gifts.length>=8;
+    ideas();
   }
   render();
-  $('#add').onclick=()=>{draft.gifts.push('');render();$('#list').lastElementChild.firstElementChild.focus()};
   async function submit(preview){
     const values=draft.gifts.map(s=>s.trim());
     if(values.includes('')||new Set(values.map(s=>s.toLowerCase())).size!==values.length){
@@ -74,14 +125,12 @@ function share(w){
   const local=['localhost','127.0.0.1',''].includes(location.hostname);
   const url=(local?'https://prabinkandel.github.io/wishfully/':location.href.split('#')[0])+'#wish='+code;
   const message=`${w.occasion}, ${w.to}! 💌\n\n${w.note}\n\nWith love, ${w.from} ❤️\n\nOpen your surprise and spin for a gift 🎁\n${url}`;
-  show('Ready to send!',`<p>Your message and surprise link will be sent together.</p>
-  <textarea aria-label="Message and wish link" rows="3" readonly id="url"></textarea>
-  ${button('alerts','Enable opening & reply alerts',true)}<small>Check Inbox on this browser for openings, gifts and replies.</small>
+  show('Ready to send!',`${stepLabel(3)}<div class="wishSummary"><b>For ${escapeText(w.to)}</b><small>${isBirthday(w)?'Birthday cake · ':''}Personal note · ${w.gifts.length} gifts</small>${button('view','Preview wish ↗',true)}</div>
   ${navigator.share?button('send','Share message & link'):''}
-  ${button('copy','Copy message & link')}
+  ${button('copy','Copy message & link',!!navigator.share)}
   <a id="whatsapp" target="_blank" rel="noopener noreferrer">Share on WhatsApp ↗</a>
-  <small>Anyone with the link can open and reply. One random draw per link. Online updates last 30 days.</small>
-  ${button('view','Preview wish',true)}<details><summary>More sharing options</summary>${button('linkOnly','Copy link only',true)}</details>`,['← Edit gifts',gifts]);
+  ${button('alerts','Enable opening & reply alerts',true)}<small>See replies in Inbox on this browser for 30 days.</small>
+  <details><summary>Message, link & more options</summary><textarea aria-label="Message and wish link" rows="4" readonly id="url"></textarea><small>Anyone with the link can open and reply.</small>${button('linkOnly','Copy link only',true)}</details>`,['← Edit gifts',gifts]);
   $('#url').value=message;
   $('#alerts').onclick=e=>alerts(e.currentTarget,w.id);
   $('#whatsapp').href='https://wa.me/?text='+encodeURIComponent(message);
@@ -108,12 +157,14 @@ function share(w){
         for(const [,path] of css.matchAll(/url\(([^)]+)\)/g))css=css.replace(path,await inline(path));
         const script=await (await read('inbox.js')).text()+'\n'+await (await read('app.js')).text();
         const art=await inline('bears.webp');
+        const cake=await inline('cake.webp');
         const doc=await (await read('index.html')).text();
         const html=doc.replace(/<link rel="stylesheet"[^>]*>(?:<script defer[^>]*><\/script>)+/,()=>'<style>'+css+'</style>')
           .replace(/<a class="bihe".*?<\/a>/,'')
           .replace(/<link rel="manifest"[^>]*>/,'')
           .replace('</body>',()=>'<script>location.hash="wish='+code+'";'+script+'<\/script></body>')
-          .replaceAll('src="bears.webp"','src="'+art+'"');
+          .replaceAll('src="bears.webp"','src="'+art+'"')
+          .replaceAll('src="cake.webp"','src="'+cake+'"');
         const a=document.createElement('a');
         a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
         a.download='A-wish-for-you.html';
@@ -125,7 +176,7 @@ function share(w){
   }
   const copy=async (control,value)=>{
     try{await navigator.clipboard.writeText(value);control.textContent='Copied!'}
-    catch{const box=$('#url');box.focus();box.setSelectionRange(message.length-value.length,message.length);control.textContent='Copy the selected text above'}
+    catch{const box=$('#url');box.closest('details').open=true;box.focus();box.setSelectionRange(message.length-value.length,message.length);control.textContent='Copy the selected message'}
   };
   $('#copy').onclick=e=>copy(e.currentTarget,message);
   $('#linkOnly').onclick=e=>copy(e.currentTarget,url);
@@ -133,14 +184,80 @@ function share(w){
   $('#view').onclick=()=>openWish({...w,id:null},['← Back to link',()=>share(w)]);
 }
 function openWish(w,back){
-  show('For '+w.to+' ♡',`<img src="bears.webp" alt="Love letter"><p>A little surprise from ${escapeText(w.from)}</p>${button('open','Open your wish')}${w.id?'<small>Opening tells the sender you’ve read their wish. They’ll also see your gift.</small>':''}`,back);
-  $('#open').onclick=()=>{
+  const birthday=isBirthday(w);
+  if(birthday){const preload=new Image();preload.src="cake.webp"}
+  const envelope=`<button type="button" id="envelope" aria-label="Break the seal and open your wish">
+    <span class="slip"><span>${birthday?'Happy Birthday,<br>'+escapeText(w.to)+'!<br>♡':escapeText(w.note)}</span></span>
+    <span class="pocket"></span>
+    <span class="lid"><span></span></span>
+    <span class="wax">♥</span>
+  </button>`;
+  show('For '+w.to+' ♡',envelope+`<p>A little surprise from ${escapeText(w.from)}</p>${button('open','Open your wish')}${w.id?'<small>Opening tells the sender you’ve read their wish. They’ll also see your gift.</small>':''}`,back);
+  const letter=$('#envelope');
+  $('#open').onclick=letter.onclick=async()=>{
+    if(letter.disabled)return;
+    letter.disabled=$('#open').disabled=true;
     if(w.id)w.opening=api('open',w.id).then(state=>{w.answered=state.answered;w.winner=state.winner}).catch(err=>{
       if(err.message==='404')w.id=null;
       if($('#delivery'))$('#delivery').textContent=w.id?'Opening alert unavailable.':'Updates expired. You can still enjoy this wish.';
     });
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches||!letter.animate){
+      if(birthday)birthdayCake(w,back);else readWish(w,back);
+      return;
+    }
+    letter.classList.add('unsealed');
+    const slip=letter.querySelector('.slip');
+    const pull=slip.animate([
+      {transform:'translateY(0)',offset:0},
+      {transform:'translateY(0)',offset:.48},
+      {transform:'translateY(-76%) rotate(-3deg)',offset:.9},
+      {transform:'translateY(-74%) rotate(-2deg)'}
+    ],{duration:1260,easing:'ease-in-out',fill:'forwards'});
+    await pull.finished.catch(()=>{});
+    if(!letter.isConnected||!modal.open)return;
+    if(birthday){birthdayCake(w,back);return}
+    const from=slip.getBoundingClientRect();
     readWish(w,back);
+    const note=$('.note');
+    note.style.animation='none';
+    const to=note.getBoundingClientRect();
+    const offset=from.left+from.width/2-to.left-to.width/2;
+    note.animate([
+      {transform:'translate('+offset+'px,'+(from.top-to.top)+'px) rotate(-2deg) scale('+from.width/to.width+')',clipPath:'inset(0 0 '+Math.max(0,100-from.height/to.height*100)+'% 0)'},
+      {transform:'rotate(-1.5deg)',clipPath:'inset(0 0 0% 0)'}
+    ],{duration:520,easing:'cubic-bezier(.19,.84,.32,1)'});
+    for(const el of panel.children){
+      if(el!==note&&!el.matches('.close'))el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:400,delay:140,fill:'backwards'});
+    }
   };
+}
+function birthdayCake(w,back){
+  show('Happy Birthday, '+w.to+'!',`
+    <p id="candleHint" role="status">Make a wish, then tap the three flames.</p>
+    <div class="cakeScene">
+      <img src="cake.webp" alt="Strawberry birthday cake" width="900" height="600">
+      <div class="candles">${[1,2,3].map(i=>`<button class="candle" aria-label="Blow out candle ${i}"><span class="wick"></span></button>`).join('')}</div>
+    </div>
+    ${button('blow','Blow out all candles')}${button('readNow','Read my note →',true)}`,back);
+  const candles=Array.from(document.querySelectorAll('.candle'));
+  const next=$('#readNow'),hint=$('#candleHint');
+  next.onclick=()=>readWish(w,back);
+  function blow(targets){
+    for(const candle of targets)candle.disabled=true;
+    const left=candles.filter(c=>!c.disabled).length;
+    if(left){
+      hint.textContent=left===1?'One last candle!':'Two more to go!';
+      return;
+    }
+    hint.textContent='May your wish come true! ♡';
+    $('#blow').remove();
+    next.classList.remove('secondary');
+    next.focus({preventScroll:true});
+    celebrate();
+    timer=setTimeout(()=>{if(modal.open&&next.isConnected)readWish(w,back)},1600);
+  }
+  for(const candle of candles)candle.onclick=()=>blow([candle]);
+  $('#blow').onclick=()=>blow(candles);
 }
 function readWish(w,back){
   show(w.occasion+', '+w.to+'!',`<p class="note">${escapeText(w.note)}</p><p>With love, ${escapeText(w.from)} ♡</p>${button('play','See your gift wheel →')}`,back);

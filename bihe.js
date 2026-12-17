@@ -184,9 +184,83 @@ function draw(){
   $('#map').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.place);
   $('#hint').textContent=guest?'हजुरलाई हार्दिक निमन्त्रणा छ।':!form.hidden&&!edited?'Sample invitation · Replace the example details':cover?'Tap the cover to open':form.hidden?'Ready to share':'Live preview · Changes appear here';
 }
-function switchPage(value){
+// Keep the original print canvas untouched while two physical leaves turn over it.
+let activeFold;
+function snapshot(){
+  const copy=document.createElement('canvas');
+  copy.width=canvas.width;copy.height=canvas.height;
+  copy.getContext('2d').drawImage(canvas,0,0);
+  return copy;
+}
+function foldCard(front,inner,closed,opened,closing){
+  const scene=document.createElement('div');
+  scene.className='foldScene';
+  scene.setAttribute('aria-hidden','true');
+  scene.innerHTML='<div class="foldBase"><div class="bottomLeaf"></div><div class="turnLeaf"><div class="outerFace"></div><div class="innerFace"></div></div></div>';
+  const base=scene.firstChild, bottom=base.firstChild, flap=base.lastChild;
+  flap.firstChild.append(front);
+  const half=inner.height/2;
+  for(const [i,target] of [flap.lastChild,bottom].entries()){
+    const sheet=document.createElement('canvas');
+    sheet.width=inner.width;sheet.height=half;
+    sheet.getContext('2d').drawImage(inner,0,i*half,inner.width,half,0,0,inner.width,half);
+    target.append(sheet);
+  }
+  const w=opened.width,h=opened.height/2;
+  Object.assign(base.style,{width:w+'px',height:h+'px',left:opened.left+'px',top:opened.top+h+'px',perspective:Math.max(w*3.6,950)+'px'});
+  const dx=closed.left+closed.width/2-opened.left-w/2,dy=closed.top-opened.top-h;
+  const initial='translate('+dx+'px,'+dy+'px) scale('+closed.width/w+','+closed.height/h+')';
+  document.body.append(scene);
+  document.body.classList.add('folding');
+  const animations=[];
+  function play(el,frames,easing='linear'){
+    const a=el.animate(frames,{duration:1450,fill:'both',direction:closing?'reverse':'normal',easing});
+    animations.push(a);
+    return a;
+  }
+  const motion=play(base,[
+    {transform:initial},
+    {transform:'translate('+dx*.55+'px,'+dy*.55+'px) scale(.81)',offset:.44},
+    {transform:'translate(0,0) scale(1)'}
+  ],'cubic-bezier(.32,0,.23,1)');
+  play(flap,[
+    {transform:'rotateX(0deg)'},{transform:'rotateX(12deg)',offset:.16},
+    {transform:'rotateX(90deg)',offset:.44},{transform:'rotateX(166deg)',offset:.77},
+    {transform:'rotateX(180deg)'}
+  ],'cubic-bezier(.32,0,.35,1)');
+  // Only shade the paper, not the 3D container (a filter there flattens the hinge).
+  play(flap.firstChild,[{filter:'brightness(1)'},{filter:'brightness(1.15)',offset:.24},{filter:'brightness(.63)',offset:.44},{filter:'brightness(.63)'}]);
+  play(flap.lastChild,[{filter:'brightness(.52)'},{filter:'brightness(.52)',offset:.35},{filter:'brightness(1.06)',offset:.7},{filter:'brightness(1)'}]);
+  play(flap.lastChild,[{boxShadow:'0 14px 28px #310e1844',offset:.5},{boxShadow:'0 0 0 transparent'}]);
+  const shade=document.createElement('div');
+  shade.className='foldShade';bottom.append(shade);
+  play(shade,[{opacity:.82,transform:'scaleY(1)'},{opacity:.48,transform:'scaleY(.7)',offset:.27},{opacity:.24,transform:'scaleY(.09)',offset:.54},{opacity:0,transform:'scaleY(0)'}]);
+  const finish=()=>{
+    if(activeFold!==finish)return;
+    activeFold=null;
+    animations.forEach(a=>a.cancel());
+    scene.remove();
+    document.body.classList.remove('folding');
+    window.removeEventListener('resize',finish);
+    window.removeEventListener('scroll',finish);
+    window.removeEventListener('keydown',finish);
+  };
+  activeFold=finish;
+  motion.onfinish=finish;
+  scene.onclick=finish;
+  window.addEventListener('resize',finish);
+  window.addEventListener('scroll',finish);
+  window.addEventListener('keydown',finish);
+}
+function switchPage(value,animate=false){
+  activeFold?.();
+  const turn=animate&&value!==cover&&canvas.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const before=canvas.getBoundingClientRect(),old=turn?snapshot():null;
   cover=value;draw();
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)canvas.animate([{transform:'rotateX(-32deg)',opacity:.3},{transform:'none',opacity:1}],{duration:480,easing:'ease-out'});
+  const after=canvas.getBoundingClientRect();
+  if(!turn||!before.width||!after.width)return;
+  if(value)foldCard(snapshot(),old,after,before,true);
+  else foldCard(old,snapshot(),before,after,false);
 }
 function download(){
   const a=document.createElement('a');a.download=(wedding?'Bihe':item.en)+'-Nimto'+(cover?'-cover':'')+'.png';a.href=canvas.toDataURL('image/png');a.click();
@@ -284,8 +358,8 @@ async function start(){
   }
   await Promise.all([...Object.values(images).map(im=>im.decode()),...['Nepali','BodyNepali','Fraunces','DM'].map(f=>document.fonts.load('600 32px '+f))]);
   ready=true;draw();
-  $('#outside').onclick=$('#returnCover').onclick=()=>{switchPage(true);if(guest)window.scrollTo(0,0)};
-  $('#inside').onclick=$('#open').onclick=()=>switchPage(false);
+  $('#outside').onclick=$('#returnCover').onclick=()=>{switchPage(true,true);if(guest)window.scrollTo(0,0)};
+  $('#inside').onclick=$('#open').onclick=()=>switchPage(false,true);
   const enlarged=$('#enlarged');
   $('#zoom').onclick=()=>{
     const image=$('#enlarged img');
@@ -295,7 +369,7 @@ async function start(){
     viewport.scrollTo((viewport.scrollWidth-viewport.clientWidth)/2,0);
   };
   $('#shrink').onclick=()=>enlarged.close();
-  canvas.onclick=()=>cover?switchPage(false):$('#zoom').click();
+  canvas.onclick=()=>cover?switchPage(false,true):$('#zoom').click();
   $('#print').onclick=()=>window.print();
   $('#save').onclick=download;
   $('button.primary').disabled=false;
