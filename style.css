@@ -69,4 +69,48 @@ li span{flex:none;text-align:center;width:25px;line-height:25px;border-radius:50
 blockquote{margin:10px 0 0;padding:14px;background:#fff0f2;border-radius:12px;white-space:pre-wrap}
 @media(max-width:760px){nav{gap:10px}#inbox span{display:none}#inbox{width:40px}#inbox.unread:after{left:24px}}
 @media(max-width:390px){header{width:94%}nav{gap:3px}nav [data-create] span{display:none}nav [data-create]{padding:0 10px}.wheel{width:60vw}ol{grid-template-columns:1fr}}
+@media(max-width:760px){
+  button,a,summary{touch-action:manipulation}
+  body:has(.hero) header,body:has(.hero) main{width:min(92%,520px)}
+  body:has(.hero) header{padding:12px 0}
+  nav{gap:5px}
+  nav button,#inbox{min-height:44px}
+  #inbox{width:44px}
+  .hero{padding:21px 0 20px}
+  .copy p{line-height:1.5}
+  .actions{margin-top:20px}
+  .actions button{min-height:50px}
+  .bihe{width:100%;max-width:355px;margin:24px auto 0;padding:12px 13px;border:1px solid #efd5c6;border-radius:16px;background:#fffaf5;gap:12px}
+  .bihe>span{flex:1}
+  .bihe small{font-size:13px}
+  .stage{margin-top:24px;width:min(86%,360px)}
+  .turn{min-height:46px}
+  dialog{max-width:100%;max-height:94dvh;width:min(100%,510px);overscroll-behavior:contain;scroll-padding-block:40px 75px}
+  #panel{padding:42px 20px calc(22px + env(safe-area-inset-bottom))}
+  dialog .close{width:46px;height:46px;top:1px;right:3px}
+  dialog input,dialog textarea,dialog select{font-size:16px;min-height:46px}
+  dialog button:not(.close,.secondary),#whatsapp{width:100%;min-height:48px}
+  #list .row button{width:46px;min-height:46px}
+  #whatsapp{display:flex;align-items:center;justify-content:center;background:#e5f4ec;border-radius:26px;margin:14px auto}
+  dialog #again,dialog #reply,dialog #back,dialog summary{min-height:46px}
+  dialog .note{font-size:26px}
+  dialog .wheel{width:min(64vw,32svh,265px);margin:27px auto 32px}
+  dialog ol{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  dialog li{font-size:14px}
+}
+@media(max-width:510px){
+  dialog{margin:auto auto 0;border-radius:26px 26px 0 0;border-bottom:0}
+  dialog h2{font-size:28px}
+}
+@media(max-width:359px){
+  body:has(.hero) header{width:96%}
+  .brand{gap:2px;font-size:21px}
+  nav [data-create]{font-size:12px}
+  .actions button{padding:0 11px}
+  .bihe{padding:10px;gap:8px}
+  .bihe>span{font-size:15px}
+  .bihe small{font-size:12px}
+  #panel{padding-inline:15px}
+  dialog ol{grid-template-columns:1fr}
+}
 .disc{position:relative;overflow:hidden;pointer-events:none}

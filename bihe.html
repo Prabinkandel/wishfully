@@ -6,8 +6,8 @@
 <meta property="og:title" content="सादर निमन्त्रणा · Wishfully">
 <meta property="og:description" content="हजुरको निम्तो हेर्नुहोस् ।">
 <meta property="og:image" content="https://prabinkandel.github.io/wishfully/invitations.jpg">
-<link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css?v=5"><link rel="stylesheet" href="bihe.css?v=5">
-<script defer src="occasions.js"></script><script defer src="bihe.js?v=5"></script></head>
+<link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="bihe.css?v=6">
+<script defer src="occasions.js"></script><script defer src="bihe.js?v=6"></script></head>
 <body>
 <header><a class="brand" href="./">Wishfully</a><a id="home" href="invitations.html">← All invitations</a></header>
 <main>
@@ -19,15 +19,19 @@
 <div class="switch"><button id="outside" aria-pressed="false">Cover</button><button id="inside" aria-pressed="true">Invitation</button></div>
 <div class="paper"><canvas id="card" width="1024" height="1536" role="img" aria-label="Wedding invitation"></canvas></div>
 <p id="hint" role="status">Sample invitation · Edit the details below</p>
-<div class="tools"><button id="open" hidden>निम्तो खोल्नुहोस् →</button><a id="map" target="_blank" rel="noopener noreferrer" hidden>स्थान हेर्नुहोस् ↗</a><button id="save">Download PNG</button><button id="print">Print</button></div>
+<div class="tools"><button id="open" hidden>निम्तो खोल्नुहोस् →</button><a id="map" target="_blank" rel="noopener noreferrer" hidden>स्थान हेर्नुहोस् ↗</a><button id="zoom">Zoom in</button><button id="save">Download PNG</button><button id="print">Print</button></div>
 <details id="readable" hidden><summary>ठूलो अक्षरमा पढ्नुहोस्</summary><div id="words"></div></details>
 <button id="returnCover" hidden>बाहिरी आवरण हेर्नुहोस्</button>
 </section>
-<form id="editor">
+<form id="editor" novalidate>
 <h2>Wedding details</h2><p>Type in Nepali or English. Fields marked * are required.</p>
 <div class="formActions"><button type="button" id="clear">Clear sample</button><button type="button" id="sample">Use example</button></div>
+<div class="stepsNav" aria-label="Invitation sections"></div>
 <div id="fields"></div>
+<div class="editorBar">
+<button type="button" id="previous">← Back</button>
 <button class="primary" type="submit" disabled>Preview & share →</button>
+</div>
 <small id="draftStatus" role="status"></small>
 <small>Only share with your guests. Anyone with the link can read the invitation.</small>
 </form></div>
@@ -35,4 +39,9 @@
 <h2>सादर निमन्त्रणा</h2><textarea readonly rows="5" aria-label="Invitation message and link"></textarea>
 <div class="tools"><button id="native">Share</button><button id="copy">Copy message & link</button><a target="_blank" rel="noopener noreferrer" id="wa">WhatsApp ↗</a></div>
 <button id="edit">← Edit details</button></section>
-</main></body></html>
+</main>
+<dialog id="enlarged" aria-label="Enlarged invitation">
+<div class="zoomBar"><span>Swipe to explore</span><button id="shrink">Close ×</button></div>
+<div class="zoomWindow"><img alt="Enlarged invitation"></div>
+</dialog>
+</body></html>

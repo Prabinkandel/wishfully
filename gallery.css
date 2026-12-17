@@ -24,3 +24,20 @@ em{color:#a32236}
 #collection{--bottom:59.25%}
 @media(max-width:720px){#collection{--bottom:62.2%}}
 @media(min-width:721px){.wedding .portrait{background:#730915 url(dhaka.webp) right center/auto 100% no-repeat}.wedding .caption{width:45%;background:linear-gradient(90deg,#730915 82%,transparent)}}
+@media(max-width:720px){
+  body{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+  header,main{width:min(93%,530px)}
+  header{padding:7px 0}
+  header a{min-height:44px;display:flex;align-items:center}
+  .lead{margin:20px auto}
+  .lead h1{font-size:clamp(30px,9vw,44px);margin:9px 0 10px}
+  .lead p{font-size:14px;line-height:1.45}
+  #collection{gap:12px}
+  .caption{padding:10px 12px}
+  .caption h2{font-size:19px}
+  .caption .arrow{flex:none}
+  .wedding .portrait{aspect-ratio:2.12;background-position:center 41%}
+  .wedding .caption{padding:10px 14px}
+  .wedding .caption div{gap:8px}
+}
+@media(max-width:360px){.caption{padding:9px}.lead .kicker{display:none}}

@@ -37,9 +37,45 @@ for(const key of wedding?['dhaka','nimto']:['occasions']){
 }
 let cover=false,guest=false,values=sample,ready=false,edited=false;
 const clean=s=>s.replace(/\s+/g,' ').trim();
+const narrow=matchMedia('(max-width:790px)');
+let step=0;
+function setStep(index,scroll=true){
+  step=index;
+  [...$('#fields').children].forEach((section,i)=>{
+    section.hidden=narrow.matches&&i!==index;
+    $('.stepsNav').children[i].setAttribute('aria-pressed',String(i===index));
+  });
+  $('#previous').textContent=index?'← Back':'Preview';
+  $('button.primary').textContent=narrow.matches&&index<groups.length-1?'Next →':'Preview & share →';
+  if(scroll){
+    document.activeElement?.blur();
+    $('.stepsNav').scrollIntoView({block:'start'});
+  }
+}
+function submitEditor(e){
+  e.preventDefault();
+  if(!ready)return;
+  const last=!narrow.matches||step===groups.length-1;
+  const invalid=(last?form:$('#fields').children[step]).querySelector(':invalid');
+  if(invalid){
+    if(narrow.matches)setStep(Number(invalid.closest('section').dataset.step));
+    invalid.reportValidity();
+    return;
+  }
+  if(last)share(e);
+  else setStep(step+1);
+}
 function setup(){
-  for(const [heading,items] of groups){
-    const h=document.createElement('h3');h.textContent=heading;$('#fields').append(h);
+  for(const [index,[heading,items]] of groups.entries()){
+    const section=document.createElement('section');
+    section.dataset.step=index;
+    $('#fields').append(section);
+    const tab=document.createElement('button');
+    tab.type='button';
+    tab.textContent=['1. Names','2. Event','3. Hosts'][index];
+    tab.onclick=()=>setStep(index);
+    $('.stepsNav').append(tab);
+    const h=document.createElement('h3');h.textContent=heading;section.append(h);
     for(const [key,name,label,,max,required] of items){
       const wrap=document.createElement('label');
       wrap.innerHTML=name+(required?' *':'')+' <span> / '+label+'</span>';
@@ -49,10 +85,14 @@ function setup(){
       else input.maxLength=max;
       if(key==='note')input.rows=4;
       input.required=!!required;
-      wrap.append(input);$('#fields').append(wrap);
+      if(key==='contact')input.inputMode='tel';
+      wrap.append(input);section.append(wrap);
     }
   }
   fill(sample);
+  setStep(0,false);
+  narrow.addEventListener('change',()=>setStep(step,false));
+  $('#previous').onclick=()=>step?setStep(step-1):mode(false);
 }
 function fill(data){
   for(const [key] of fields)form.elements[key].value=data[key]??(key==='side'?sides[0]:key==='note'?sample.note:'');
@@ -137,6 +177,7 @@ function draw(){
   $('#outside').setAttribute('aria-pressed',String(cover));
   $('#inside').setAttribute('aria-pressed',String(!cover));
   $('#open').hidden=!cover;
+  $('#zoom').hidden=cover;
   $('#readable').hidden=cover;
   $('#returnCover').hidden=cover||!guest;
   $('#map').hidden=cover||!v.place||!guest;
@@ -222,9 +263,9 @@ async function start(){
   $('#previewMode').onclick=()=>mode(false);
   $('#editMode').onclick=()=>mode(true);
   form.oninput=saveDraft;
-  form.onsubmit=e=>{e.preventDefault();if(ready)share(e)};
+  form.onsubmit=submitEditor;
   $('#sample').onclick=()=>{edited=false;fill(sample);try{sessionStorage.removeItem(draftKey)}catch{}$('#draftStatus').textContent=''};
-  $('#clear').onclick=()=>{fill({});saveDraft();form.elements.guest.focus()};
+  $('#clear').onclick=()=>{fill({});saveDraft();setStep(0,false);form.elements.guest.focus()};
   const hash=location.hash;
   if(requested&&!Object.hasOwn(occasions,requested)){
     $('main').innerHTML='<section class="intro"><h2>Invitation unavailable</h2><a href="invitations.html">Browse invitations →</a></section>';
@@ -245,7 +286,16 @@ async function start(){
   ready=true;draw();
   $('#outside').onclick=$('#returnCover').onclick=()=>{switchPage(true);if(guest)window.scrollTo(0,0)};
   $('#inside').onclick=$('#open').onclick=()=>switchPage(false);
-  canvas.onclick=()=>{if(cover)switchPage(false)};
+  const enlarged=$('#enlarged');
+  $('#zoom').onclick=()=>{
+    const image=$('#enlarged img');
+    image.src=canvas.toDataURL();
+    enlarged.showModal();
+    const viewport=$('.zoomWindow');
+    viewport.scrollTo((viewport.scrollWidth-viewport.clientWidth)/2,0);
+  };
+  $('#shrink').onclick=()=>enlarged.close();
+  canvas.onclick=()=>cover?switchPage(false):$('#zoom').click();
   $('#print').onclick=()=>window.print();
   $('#save').onclick=download;
   $('button.primary').disabled=false;
