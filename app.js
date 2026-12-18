@@ -344,10 +344,23 @@ function wheelArt(gifts){
 function spin(w,back){
   const angle=360/w.gifts.length;
   show(isBirthday(w)?'One wish, my love':'A little surprise',`<p class="dedication">Handpicked for you by ${escapeText(w.from)}</p>
-  <div class="roseWheel">${wheelArt(w.gifts)}<div class="pin"></div><button id="heartSpin" aria-label="Spin the gift wheel">♥</button></div>
-  <div role="status" id="result"></div>${button('spin','Spin for my surprise')}
-  <details class="possibilities"><summary>See all ${w.gifts.length} gifts</summary>${w.gifts.map(s=>'<div>'+giftSymbol(s)+escapeText(s)+'</div>').join('')}</details>
-  ${button('again','Read the note',true)}`,back);
+  <div class="roseWheel">
+    <div class="twinkles" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div>
+    ${wheelArt(w.gifts)}<div class="pin"></div>
+    <button id="heartSpin" aria-label="Spin the gift wheel">
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <path fill="#fff1d4" d="M30 52C26 49 5 35 5 21C5 7 22 4 30 16C38 4 55 7 55 21C55 35 34 49 30 52Z"/>
+        <path d="M11 21Q12 14 18 14" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <g fill="#ff9c9e"><ellipse cx="17" cy="31" rx="4" ry="2.5"/><ellipse cx="43" cy="31" rx="4" ry="2.5"/></g>
+        <g stroke="#6d2535" fill="none" stroke-width="3" stroke-linecap="round">
+          <path d="M21 25v3"/><path class="openEye" d="M39 25v3"/><path class="closedEye" d="m42 24-6 3 6 2"/><path d="M26 32q4 6 8 0"/>
+        </g>
+      </svg>
+    </button>
+  </div>
+  <div class="spinCaption"><div role="status" id="result"></div>${button('spin','Spin for my surprise')}</div>
+  <div class="wheelLinks"><details class="possibilities"><summary>All ${w.gifts.length} gifts</summary>${w.gifts.map(s=>'<div>'+giftSymbol(s)+escapeText(s)+'</div>').join('')}</details>
+  ${button('again','Read the note',true)}</div>`,back);
   $('#again').onclick=()=>readWish(w,back);
   const control=$('#spin'),hub=$('#heartSpin'),wheel=$('.roseWheel'),dial=$('.roseDial');
   control.onclick=hub.onclick=async()=>{
@@ -430,11 +443,13 @@ function spin(w,back){
       wheel.classList.remove('almost');
       status.textContent='Just kidding, my love 💋';
       status.classList.add('wink');
+      wheel.classList.add('teasing');
       control.textContent='One more spin, just for you…';
     }
     await roll(w.winner,tease?3:5,tease?3100:4080);
     if(!active())return;
     land(w.winner);
+    wheel.classList.remove('teasing');
     status.classList.remove('wink');
     status.textContent=w.gifts[w.winner];
     control.textContent='Yours to keep ♡';

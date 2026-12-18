@@ -201,8 +201,10 @@ dialog .roseWheel #heartSpin{position:absolute;inset:39%;width:22%;min-height:0;
 #panel:has(.roseWheel) h2{margin-bottom:5px}
 #panel:has(.roseWheel),#panel:has(.loveTicket){background:radial-gradient(ellipse at 50% 41%,#fff9e7,transparent 55%),linear-gradient(150deg,#ffe2e8,#fff6ee 72%)}
 #panel #spin{width:100%;opacity:1}
-.roseWheel + #result:not(:empty){font:600 clamp(19px,5.5vw,24px)/1.2 Fraunces;color:#99163d;text-wrap:balance}
-.roseWheel + #result.wink{font:700 clamp(24px,7vw,31px)/1.15 Caveat}
+.spinCaption{display:grid;justify-items:center;align-content:center;min-height:86px}
+#panel .spinCaption #spin{margin-top:0}
+.spinCaption #result:not(:empty){font:600 clamp(19px,5.5vw,24px)/1.2 Fraunces;color:#99163d;text-wrap:balance}
+.spinCaption #result.wink{font:700 clamp(24px,7vw,31px)/1.15 Caveat}
 #panel #spin:disabled{background:none;color:#81233c;box-shadow:none;transform:none;min-height:36px;margin-top:5px;padding:0 5px;font-size:15px}
 @media(prefers-reduced-motion:no-preference){
   .roseWheel.almost{animation:almostGift 1s ease both}
@@ -277,3 +279,34 @@ dialog .roseWheel #heartSpin{position:absolute;inset:39%;width:22%;min-height:0;
 #panel:has(.cakeScene) #candleHint{font:600 22px/1.2 Caveat;color:#8f384d}
 @media(prefers-reduced-motion:no-preference){.stationery{animation:ticketIn .55s ease-out}}
 .disc{position:relative;overflow:hidden;pointer-events:none}
+
+/* Birthday wheel: a tiny heart host and a gold-star stage. */
+#panel:has(.roseWheel){padding-block:32px 16px;background:radial-gradient(ellipse at 50% 48%,#fff6cd,transparent 56%),linear-gradient(165deg,#ffe1e8,#fff6ed 80%)}
+#panel:has(.roseWheel) #title{outline:none;color:#90193e;font-size:clamp(26px,7.5vw,34px);letter-spacing:-.045em}
+.roseWheel{width:min(93%,350px,43svh);margin:38px auto 24px}
+#heartSpin svg{width:89%;filter:drop-shadow(0 2px 1px #95173288)}
+.closedEye,.teasing .openEye{display:none}
+.teasing .closedEye{display:block}
+.twinkles{position:absolute;inset:0;pointer-events:none;color:#cc8532;font:26px/1 Georgia;text-shadow:0 1px white}
+.twinkles i{position:absolute;font:inherit;background:none;width:auto;height:auto}
+.twinkles i:first-child{left:3%;top:5%}
+.twinkles i:nth-child(2){right:3%;top:6%;color:#df6180;font-size:31px;animation-delay:-.6s}
+.twinkles i:nth-child(3){right:2%;bottom:6%;animation-delay:-.9s}
+.twinkles i:last-child{left:2%;bottom:6%;color:#df6180;animation-delay:-1.2s}
+#panel #spin:not(:disabled):before,#panel #spin:not(:disabled):after{content:'✦';color:#ffdf99;font-size:17px}
+.spinCaption #result.wink{position:relative;padding:5px 14px;border:1px solid #efb4ae;border-radius:18px;background:#fffdf4;box-shadow:0 4px 0 #f8cdd1;font-size:clamp(21px,6.5vw,29px)}
+.wink:before{content:'';position:absolute;left:48%;top:-7px;width:12px;height:12px;transform:rotate(45deg);background:#fffdf4;border:solid #efb4ae;border-width:1px 0 0 1px}
+.wheelLinks{display:flex;justify-content:center;align-items:baseline;gap:8px}
+.wheelLinks .possibilities,.wheelLinks #again{margin:0}
+.wheelLinks summary,.wheelLinks #again{font:600 14px DM;color:#922544;min-height:44px;padding:12px 10px}
+.wheelLinks #again:before{content:'♡';font-size:17px}
+.wheelLinks:has(details[open]){display:block}
+@media(prefers-reduced-motion:no-preference){
+  .twinkles i{animation:glint 1.8s ease-in-out infinite}
+  .teasing #heartSpin svg{animation:cheeky .65s ease-in-out 2}
+  #heartSpin:not(:disabled) svg{animation:peek 3.6s ease-in-out infinite}
+  .turning .twinkles i{animation-duration:.65s}
+}
+@keyframes glint{50%{transform:scale(.6) rotate(30deg);opacity:.55}}
+@keyframes cheeky{50%{transform:rotate(-15deg) scale(1.14)}}
+@keyframes peek{75%,95%{transform:rotate(0)}85%{transform:rotate(12deg)}}
