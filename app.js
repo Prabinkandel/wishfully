@@ -5,16 +5,104 @@ const button = (id,label,secondary=false) => `<button type="button" id="${id}" c
 const sample = {to:'Maya',from:'Alex',occasion:'Happy Birthday',note:'I still smile when I see your name light up my phone. I love our sleepy mornings, our terrible singing in the car, and every little moment in between.\n\nHappy birthday, my love. I’d choose you all over again.',gifts:['Movie night','Bed & breakfast','Sunset picnic','Dinner for two','Red roses','Ice cream date']};
 let draft = {...sample,to:'',from:'',note:'',gifts:sample.gifts.slice(0,4)};
 let timer;
+// Schedule on the audio clock so the tune stays in time during animations.
+const birthdaySound=(()=>{
+  const Context=window.AudioContext||window.webkitAudioContext;
+  let ctx,output,enabled=false,muted=false,opened=false,lastTick=0;
+  function stop(){
+    enabled=opened=false;
+    if(ctx)ctx.close().catch(()=>{});
+    ctx=output=null;
+  }
+  function note(midi,time,length,volume){
+    const bell=ctx.createOscillator(),gain=ctx.createGain();
+    bell.frequency.value=440*2**((midi-69)/12);
+    gain.gain.setValueAtTime(0,time);
+    gain.gain.linearRampToValueAtTime(volume,time+Math.min(.009,length/5));
+    gain.gain.exponentialRampToValueAtTime(.00001,time+length);
+    bell.connect(gain).connect(output);
+    bell.start(time);
+    bell.stop(time+length);
+  }
+  function play(){
+    if(!enabled||muted)return;
+    try{
+      if(!ctx){
+        ctx=new Context();
+        output=ctx.createGain();
+        output.connect(ctx.destination);
+        lastTick=-1;
+      }
+      ctx.resume().catch(()=>{});
+      const start=ctx.currentTime+.05,beat=.53;
+      const phrases=[
+        [67,67,69,67,72,71],[67,67,69,67,74,72],
+        [67,67,79,76,72,71,69],[77,77,76,72,74,72]
+      ];
+      phrases.forEach((line,i)=>{
+        const offsets=i===2?[0,.75,1,2,3,4,5]:[0,.75,1,2,3,4];
+        line.forEach((pitch,j)=>{
+          const at=start+(6*i+offsets[j])*beat;
+          note(pitch,at,j===1?.48:1.8,.095);
+          note(pitch+12,at,.65,.024);
+        });
+      });
+      // Soft broken chords underneath the melody.
+      [48,43,43,48,48,41,43,48].forEach((root,i)=>{
+        const at=start+(1+3*i)*beat;
+        note(root,at,2.5,.05);
+        note(root+7,at+beat,1.7,.032);
+        note(root+16,at+beat*2,1.5,.022);
+      });
+    }catch{stop();$('#sound')?.remove()}
+  }
+  function control(){
+    if(!enabled)return;
+    const toggle=document.createElement('button');
+    toggle.id='sound';
+    toggle.type='button';
+    function paint(){
+      toggle.title=muted?'Turn on birthday sound':'Mute birthday sound';
+      toggle.setAttribute('aria-label',toggle.title);
+      toggle.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path d="'+(muted?'M16 10l5 5m0-5-5 5':'M16 9q3 3 0 6m3-9q6 6 0 12')+'"/></svg>';
+    }
+    toggle.onclick=()=>{
+      muted=!muted;
+      paint();
+      if(output)output.gain.setTargetAtTime(muted?0:1,ctx.currentTime,.015);
+      if(opened&&!muted&&!ctx)play();
+      else if(ctx&&!muted)ctx.resume().catch(()=>{});
+    };
+    paint();
+    panel.prepend(toggle);
+  }
+  return {
+    setup(birthday){stop();enabled=!!Context&&birthday},
+    open(){opened=true;play()},stop,control,
+    chime(pitches){
+      if(!ctx||muted)return;
+      pitches.forEach((pitch,i)=>note(pitch,ctx.currentTime+i*.095,1.25,.056));
+    },
+    tick(){
+      if(!ctx||muted||ctx.currentTime-lastTick<.065)return;
+      lastTick=ctx.currentTime;
+      note(81,lastTick,.04,.035);
+    }
+  };
+})();
+addEventListener('pagehide',birthdaySound.stop);
 function show(title,content,back){
   clearTimeout(timer);
   panel.innerHTML = `<button class="close" aria-label="Close">×</button><h2 tabindex="-1" id="title">${escapeText(title)}</h2>`+content;
   $('.close').onclick=()=>modal.close();
+  birthdaySound.control();
   if(back){panel.insertAdjacentHTML('beforeend',button('back',back[0],true));$('#back').onclick=back[1]}
   if(!modal.open) modal.showModal();
   modal.scrollTop=0;
   $('#title').focus({preventScroll:true});
 }
 modal.onclose=()=>{
+  birthdaySound.stop();
   clearTimeout(timer);
   if($('#note')){
     for(const key of ['to','from','note'])draft[key]=$('#'+key).value;
@@ -205,6 +293,11 @@ function share(w){
 }
 function openWish(w,back){
   const birthday=isBirthday(w);
+  birthdaySound.setup(birthday);
+  if(birthday&&back){
+    const exit=back[1];
+    back=[back[0],()=>{birthdaySound.stop();exit()}];
+  }
   if(birthday){const preload=new Image();preload.src="cake.webp"}
   const envelope=`<button type="button" id="envelope" aria-label="Break the seal and open your wish">
     <span class="slip"><span>${birthday?'Happy Birthday,<br>'+escapeText(w.to)+'!<br>♡':escapeText(w.note)}</span></span>
@@ -217,6 +310,7 @@ function openWish(w,back){
   $('#open').onclick=letter.onclick=async()=>{
     if(letter.disabled)return;
     letter.disabled=$('#open').disabled=true;
+    if(birthday)birthdaySound.open();
     if(w.id)w.opening=api('open',w.id).then(state=>{w.answered=state.answered;w.winner=state.winner}).catch(err=>{
       if(err.message==='404')w.id=null;
       if($('#delivery'))$('#delivery').textContent=w.id?'Opening alert unavailable.':'Updates expired. You can still enjoy this wish.';
@@ -265,6 +359,7 @@ function birthdayCake(w,back){
   function blow(targets){
     for(const candle of targets)candle.disabled=true;
     const left=candles.filter(c=>!c.disabled).length;
+    birthdaySound.chime(left?[88-left*2]:[84,88,91,96]);
     if(left){
       hint.textContent=left===1?'One last candle!':'Two more to go!';
       return;
@@ -412,6 +507,7 @@ function spin(w,back){
         const matrix=new DOMMatrix(getComputedStyle(dial).transform);
         const notch=Math.floor(Math.atan2(matrix.b,matrix.a)*180/Math.PI/angle+.5);
         if(notch!==last){
+          birthdaySound.tick();
           wheel.querySelector('.pin').animate([{transform:'rotate(-12deg)'},{transform:'rotate(0deg)'}],{duration:105});
           last=notch;
         }
@@ -467,6 +563,7 @@ function spin(w,back){
         }
       }
       $('#again').onclick=()=>readWish(w,back);
+      birthdaySound.chime([72,76,79,84,91]);
       celebrate();
       modal.scrollTop=0;
     },reduced?0:900);

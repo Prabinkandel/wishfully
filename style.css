@@ -283,6 +283,9 @@ dialog .roseWheel #heartSpin{position:absolute;inset:39%;width:22%;min-height:0;
 /* Birthday wheel: a tiny heart host and a gold-star stage. */
 #panel:has(.roseWheel){padding-block:32px 16px;background:radial-gradient(ellipse at 50% 48%,#fff6cd,transparent 56%),linear-gradient(165deg,#ffe1e8,#fff6ed 80%)}
 #panel:has(.roseWheel) #title{outline:none;color:#90193e;font-size:clamp(26px,7.5vw,34px);letter-spacing:-.045em}
+#panel:has(#sound){padding-top:48px}
+#panel #sound{position:absolute;top:2px;left:5px;margin:0;width:44px;min-height:44px;padding:0;color:#a02044;background:transparent;box-shadow:none;z-index:2;opacity:1;pointer-events:auto}
+#sound svg{background:#fff8f2;border:1px solid #ecc1c4;border-radius:50%;padding:6px;box-sizing:content-box}
 .roseWheel{width:min(93%,350px,43svh);margin:38px auto 24px}
 #heartSpin svg{width:89%;filter:drop-shadow(0 2px 1px #95173288)}
 .closedEye,.teasing .openEye{display:none}
