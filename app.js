@@ -29,10 +29,12 @@ const birthdaySound=(()=>{
     try{
       if(!ctx){
         ctx=new Context();
-        output=ctx.createGain();
-        output.connect(ctx.destination);
         lastTick=-1;
       }
+      // Retire the previous arrangement before replaying, without stacking songs.
+      output?.disconnect();
+      output=ctx.createGain();
+      output.connect(ctx.destination);
       ctx.resume().catch(()=>{});
       const start=ctx.currentTime+.05,beat=.53;
       const phrases=[
@@ -43,7 +45,7 @@ const birthdaySound=(()=>{
         const offsets=i===2?[0,.75,1,2,3,4,5]:[0,.75,1,2,3,4];
         line.forEach((pitch,j)=>{
           const at=start+(6*i+offsets[j])*beat;
-          note(pitch,at,j===1?.48:1.8,.095);
+          note(pitch,at,j===1?.48:1.8,.14);
           note(pitch+12,at,.65,.024);
         });
       });
@@ -54,7 +56,7 @@ const birthdaySound=(()=>{
         note(root+7,at+beat,1.7,.032);
         note(root+16,at+beat*2,1.5,.022);
       });
-    }catch{stop();$('#sound')?.remove()}
+    }catch{stop();$('#sound')?.remove();$('#replaySong')?.remove()}
   }
   function control(){
     if(!enabled)return;
@@ -75,6 +77,18 @@ const birthdaySound=(()=>{
     };
     paint();
     panel.prepend(toggle);
+    if(opened){
+      const replay=document.createElement('button');
+      replay.type='button';
+      replay.id='replaySong';
+      replay.textContent='♫  Replay song';
+      replay.onclick=()=>{
+        muted=false;
+        paint();
+        play();
+      };
+      toggle.after(replay);
+    }
   }
   return {
     setup(birthday){stop();enabled=!!Context&&birthday},
@@ -305,7 +319,7 @@ function openWish(w,back){
     <span class="lid"><span></span></span>
     <span class="wax">♥</span>
   </button>`;
-  show('For '+w.to+' ♡',envelope+`<p>A little surprise from ${escapeText(w.from)}</p>${button('open','Open your wish')}${w.id?'<small>Opening tells the sender you’ve read their wish. They’ll also see your gift.</small>':''}`,back);
+  show('For '+w.to+' ♡',envelope+`<p>A little surprise from ${escapeText(w.from)}</p>${button('open','Open your wish')}${birthday&&(window.AudioContext||window.webkitAudioContext)?'<small class="songHint">♫ Turn up your volume for a birthday tune</small>':''}${w.id?'<small>Opening tells the sender you’ve read their wish. They’ll also see your gift.</small>':''}`,back);
   const letter=$('#envelope');
   $('#open').onclick=letter.onclick=async()=>{
     if(letter.disabled)return;
@@ -528,24 +542,33 @@ function spin(w,back){
     control.textContent='Spinning…';
     if(tease){
       const almost=alternatives[Math.floor(Math.random()*alternatives.length)];
-      await roll(almost,4,2800);
+      status.textContent='Which one are you hoping for? 🤭';
+      control.textContent='Fingers crossed, my love…';
+      await roll(almost,5,3900);
       if(!active())return;
       land(almost);
       wheel.classList.add('almost');
       status.textContent=w.gifts[almost]+'…?';
       control.textContent='Is this the one? 👀';
-      await new Promise(resolve=>setTimeout(resolve,1000));
+      await new Promise(resolve=>setTimeout(resolve,1850));
       if(!active())return;
       wheel.classList.remove('almost');
-      status.textContent='Just kidding, my love 💋';
+      status.textContent='जिस्केको हो, माया 😜';
       status.classList.add('wink');
       wheel.classList.add('teasing');
-      control.textContent='One more spin, just for you…';
+      control.textContent='Just teasing! One more spin…';
+      birthdaySound.chime([79,84,81]);
+      await new Promise(resolve=>setTimeout(resolve,1600));
+      if(!active())return;
+      status.textContent='A kiss for good luck 😘';
+      control.textContent='This one’s for real…';
+      wheel.classList.remove('teasing');
+      wheel.classList.add('kisses');
     }
-    await roll(w.winner,tease?3:5,tease?3100:4080);
+    await roll(w.winner,5,tease?4600:4080);
     if(!active())return;
     land(w.winner);
-    wheel.classList.remove('teasing');
+    wheel.classList.remove('kisses');
     status.classList.remove('wink');
     status.textContent=w.gifts[w.winner];
     control.textContent='Yours to keep ♡';
@@ -566,7 +589,7 @@ function spin(w,back){
       birthdaySound.chime([72,76,79,84,91]);
       celebrate();
       modal.scrollTop=0;
-    },reduced?0:900);
+    },reduced?0:tease?1450:900);
   };
 }
 document.querySelectorAll('[data-create]').forEach(b=>b.onclick=edit);

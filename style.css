@@ -286,6 +286,19 @@ dialog .roseWheel #heartSpin{position:absolute;inset:39%;width:22%;min-height:0;
 #panel:has(#sound){padding-top:48px}
 #panel #sound{position:absolute;top:2px;left:5px;margin:0;width:44px;min-height:44px;padding:0;color:#a02044;background:transparent;box-shadow:none;z-index:2;opacity:1;pointer-events:auto}
 #sound svg{background:#fff8f2;border:1px solid #ecc1c4;border-radius:50%;padding:6px;box-sizing:content-box}
+#panel #replaySong{position:absolute;top:2px;left:50%;transform:translateX(-50%);margin:0;min-height:44px;white-space:nowrap;font:700 14px DM;color:#972143;background:transparent;box-shadow:none;padding:0 12px}
+.songHint{color:#952345;font-weight:600}
+#panel:has(#sound[aria-label^="Turn on"]) .songHint{display:none}
+.roseWheel.teasing #heartSpin svg,.roseWheel.kisses #heartSpin svg{visibility:hidden}
+.roseWheel.teasing #heartSpin:after,.roseWheel.kisses #heartSpin:after{content:'😜';position:absolute;font:clamp(26px,min(11vw,6svh),50px)/1 sans-serif}
+.roseWheel.kisses #heartSpin:after{content:'😘'}
+.roseWheel.teasing + .spinCaption #result.wink{font:650 clamp(18px,5vw,22px)/1.4 DM,sans-serif}
+@media(prefers-reduced-motion:no-preference){
+  .roseWheel.teasing #heartSpin:after{animation:cheeky .65s ease-in-out 2}
+  .roseWheel.kisses:before,.roseWheel.kisses:after{content:'♥';position:absolute;top:40%;left:43%;z-index:1;pointer-events:none;color:#e02057;font:32px Georgia;animation:floatKiss 1.5s ease-out 3 both}
+  .roseWheel.kisses:after{left:51%;animation-delay:.32s;--drift:76px;color:#ff7999}
+}
+@keyframes floatKiss{from{opacity:0;transform:scale(.4)}25%{opacity:1}to{opacity:0;transform:translate(var(--drift,-76px),-110px) rotate(22deg)}}
 .roseWheel{width:min(93%,350px,43svh);margin:38px auto 24px}
 #heartSpin svg{width:89%;filter:drop-shadow(0 2px 1px #95173288)}
 .closedEye,.teasing .openEye{display:none}
