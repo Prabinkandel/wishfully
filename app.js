@@ -370,18 +370,32 @@ function spin(w,back){
     }
     if(!control.isConnected||!modal.open)return;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const end=1800-w.winner*angle;
-    control.textContent='Spinning…';
-    dial.style.transform='rotate('+end+'deg)';
-    if(!reduced&&dial.animate){
+    const active=()=>control.isConnected&&modal.open;
+    const petals=dial.querySelectorAll('.petal');
+    function land(index){
+      wheel.classList.remove('turning');
+      petals.forEach((el,i)=>{
+        el.classList.toggle('dimmed',i!==index);
+        const position=((i-index)*angle+360)%360;
+        el.querySelector('.sliceLabel').setAttribute('transform','rotate('+(position>90&&position<270?180:0)+' 0 -183)');
+      });
+    }
+    let start=0;
+    async function roll(index,rounds,duration){
+      wheel.classList.add('turning');
+      petals.forEach(el=>el.classList.remove('dimmed'));
+      const end=(Math.ceil(start/360)+rounds)*360-index*angle;
+      dial.style.transform='rotate('+end+'deg)';
+      if(reduced||!dial.animate)return;
       const turn=dial.animate([
-        {transform:'rotate(0deg)',easing:'cubic-bezier(.18,.6,.22,1)'},
+        {transform:'rotate('+start+'deg)',easing:'cubic-bezier(.2,.54,.29,1)'},
         {transform:'rotate('+(end+3)+'deg)',offset:.91,easing:'ease-out'},
         {transform:'rotate('+end+'deg)'}
-      ],{duration:4080});
+      ],{duration});
+      start=end;
       // Reset the lower labels at speed so the eventual winner reads upright.
       const tick=()=>{
-        if(!control.isConnected||turn.playState!=='running')return;
+        if(!active()||turn.playState!=='running')return;
         const matrix=new DOMMatrix(getComputedStyle(dial).transform);
         const notch=Math.floor(Math.atan2(matrix.b,matrix.a)*180/Math.PI/angle+.5);
         if(notch!==last){
@@ -398,13 +412,31 @@ function spin(w,back){
       requestAnimationFrame(tick);
       await turn.finished.catch(()=>{});
     }
-    if(!control.isConnected||!modal.open)return;
-    wheel.classList.remove('turning');
-    dial.querySelectorAll('.petal').forEach((el,i)=>{
-      el.classList.toggle('dimmed',i!==w.winner);
-      const position=((i-w.winner)*angle+360)%360;
-      el.querySelector('.sliceLabel').setAttribute('transform','rotate('+(position>90&&position<270?180:0)+' 0 -183)');
-    });
+    // The playful stop is visual only. Never request a second prize.
+    const alternatives=w.gifts.map((_,i)=>i).filter(i=>w.gifts[i]!==w.gifts[w.winner]);
+    const tease=isBirthday(w)&&alternatives.length&&!reduced&&dial.animate;
+    const status=$('#result');
+    control.textContent='Spinning…';
+    if(tease){
+      const almost=alternatives[Math.floor(Math.random()*alternatives.length)];
+      await roll(almost,4,2800);
+      if(!active())return;
+      land(almost);
+      wheel.classList.add('almost');
+      status.textContent=w.gifts[almost]+'…?';
+      control.textContent='Is this the one? 👀';
+      await new Promise(resolve=>setTimeout(resolve,1000));
+      if(!active())return;
+      wheel.classList.remove('almost');
+      status.textContent='Just kidding, my love 💋';
+      status.classList.add('wink');
+      control.textContent='One more spin, just for you…';
+    }
+    await roll(w.winner,tease?3:5,tease?3100:4080);
+    if(!active())return;
+    land(w.winner);
+    status.classList.remove('wink');
+    status.textContent=w.gifts[w.winner];
     control.textContent='Yours to keep ♡';
     timer=setTimeout(()=>{
       const gift=w.gifts[w.winner];

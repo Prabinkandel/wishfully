@@ -201,6 +201,15 @@ dialog .roseWheel #heartSpin{position:absolute;inset:39%;width:22%;min-height:0;
 #panel:has(.roseWheel) h2{margin-bottom:5px}
 #panel:has(.roseWheel),#panel:has(.loveTicket){background:radial-gradient(ellipse at 50% 41%,#fff9e7,transparent 55%),linear-gradient(150deg,#ffe2e8,#fff6ee 72%)}
 #panel #spin{width:100%;opacity:1}
+.roseWheel + #result:not(:empty){font:600 clamp(19px,5.5vw,24px)/1.2 Fraunces;color:#99163d;text-wrap:balance}
+.roseWheel + #result.wink{font:700 clamp(24px,7vw,31px)/1.15 Caveat}
+#panel #spin:disabled{background:none;color:#81233c;box-shadow:none;transform:none;min-height:36px;margin-top:5px;padding:0 5px;font-size:15px}
+@media(prefers-reduced-motion:no-preference){
+  .roseWheel.almost{animation:almostGift 1s ease both}
+  .wink{animation:kissNote .5s cubic-bezier(.2,.85,.3,1.35) both}
+}
+@keyframes almostGift{45%{transform:scale(1.035);filter:drop-shadow(0 0 12px #eaa44899)}}
+@keyframes kissNote{from{opacity:0;transform:translateY(8px) scale(.8) rotate(-5deg)}to{transform:rotate(-2deg)}}
 .possibilities{margin-top:12px}
 .possibilities summary{color:#8f2541;font-weight:600}
 .possibilities div{display:flex;align-items:center;text-align:left;gap:12px;padding:8px 12px;border-bottom:1px solid #ecd6cf}
