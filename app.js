@@ -362,7 +362,12 @@ function openWish(w,back){
     if(letter.disabled)return;
     letter.disabled=$('#open').disabled=true;
     if(birthday)birthdaySound.open();
-    if(w.id)w.opening=api('open',w.id).then(state=>{w.answered=state.answered;w.winner=state.winner}).catch(err=>{
+    if(w.id)w.opening=api('open',w.id).then(state=>{
+      w.answered=state.answered;w.winner=state.winner;
+      if(!state.answered){
+        try{localStorage.removeItem('wishfully.sent.'+w.id)}catch{}
+      }
+    }).catch(err=>{
       if(err.message==='404')w.id=null;
       if($('#delivery'))$('#delivery').textContent=w.id?'Opening alert unavailable.':'Updates expired. You can still enjoy this wish.';
     });

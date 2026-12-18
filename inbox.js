@@ -186,6 +186,21 @@ async function syncInbox(force=false){
       if(rec.expired||(!force&&rec.message&&Number.isInteger(rec.winner)))continue;
       try{
         const state=await api('read',rec.id,{key:rec.key});
+        // A successful read is a complete snapshot. Reset cached activity only
+        // when the server confirms a reset, never on an offline/failed read.
+        if(typeof state.subscribed!=='boolean')throw Error('Incomplete inbox snapshot');
+        if(rec.opened!==state.opened||rec.answered!==state.answered){
+          if(rec.opened!==state.opened)rec.opened=undefined;
+          if(rec.answered!==state.answered){
+            rec.answered=undefined;
+            rec.message=undefined;
+          }
+          rec.unread=false;
+        }
+        if(rec.wonAt!==state.wonAt||!Number.isInteger(state.winner)){
+          rec.winner=undefined;
+          rec.wonAt=undefined;
+        }
         if(state.reply){
           try{state.message=await cryptReply(rec.cipher,state.reply,true)}catch{failed=true}
           delete state.reply;
@@ -229,8 +244,8 @@ function initInbox(){
     $('#inbox').classList.toggle('unread',entries().some(r=>r.unread));
   });
   if(location.hash==='#inbox')inbox();
-  syncInbox();
+  syncInbox(true);
   document.addEventListener('visibilitychange',()=>syncInbox());
-  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='wish-update')syncInbox()});
+  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='wish-update')syncInbox(true)});
   setInterval(()=>{if(!document.hidden&&entries().length)syncInbox()},15000);
 }
