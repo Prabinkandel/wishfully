@@ -29,22 +29,42 @@ async function cryptReply(cipher,text,decrypt=false){
   const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(text));
   return btoa(String.fromCharCode(...iv,...new Uint8Array(data))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 }
-function replyTo(w,back){
-  show('Reply to '+w.from,`<form><label>Your message<textarea id="answer" required maxlength="350" rows="5" placeholder="You made my day…"></textarea></label><small>Send one private reply to their Wishfully inbox.</small><button>Send reply ♡</button><small role="alert" id="error"></small></form>`,['← Back',back]);
+function replyTo(w,back,gift){
+  const inline=$('#giftReply');
+  const composer=`<form><label>Send a little love back to ${escapeText(w.from)}<textarea id="answer" required maxlength="350" rows="2" placeholder="You made my day…"></textarea></label>
+    <div class="chips"><button type="button" class="secondary">Love you ❤️</button><button type="button" class="secondary">Thank you 💌</button><button type="button" class="secondary">नेपाली</button></div>
+    <button type="submit" id="reply">${w.id?'Send reply ♡':'Preview reply ♡'}</button><small role="alert" id="error"></small>
+    <small>${w.id?'One private reply to their inbox.':'Preview only · No message will be sent.'}</small></form>`;
+  if(inline)inline.innerHTML=composer;
+  else show('Reply to '+w.from,composer,['← Back',back]);
+  const messages=['My favorite gift is still you. I love you! ❤️',gift?'Thank you for the surprise! I can’t wait for '+gift+' with you. 💌':'You made my day. Thank you! 💌','तिम्रो मायाले आजको दिन झन् विशेष बनायो। धेरै माया! ❤️'];
+  document.querySelectorAll('form .chips button').forEach((chip,i)=>chip.onclick=()=>{
+    const answer=$('#answer');
+    if(!answer.value||messages.includes(answer.value))answer.value=messages[i];
+    else answer.value=(answer.value+' '+messages[i]).slice(0,350);
+  });
   let last='',payload;
   $('form').onsubmit=async e=>{
     e.preventDefault();
-    const text=$('#answer').value.trim(),control=$('form button'),error=$('#error');
+    const text=$('#answer').value.trim(),control=$('#reply'),error=$('#error');
     if(!text){error.textContent='Write a message first.';return}
     control.disabled=true;
     try{
-      if(last!==text){payload=await cryptReply(w.cipher,text);last=text}
-      await api('reply',w.id,{reply:payload});
-      w.answered=true;
-      if(control.isConnected)show('Reply sent ♡','<p>Your message is in their inbox.</p>',['Back to your wish',back]);
+      if(w.id){
+        control.textContent='Sending…';
+        if(last!==text){payload=await cryptReply(w.cipher,text);last=text}
+        await api('reply',w.id,{reply:payload});
+        w.answered=true;
+      }
+      if(!control.isConnected)return;
+      const title=w.id?'Reply sent ♡':'Preview only ♡';
+      if(inline){
+        inline.innerHTML='<b>'+title+'</b><blockquote>'+escapeText(text)+'</blockquote>';
+        celebrate();
+      }else show(title,'<p>'+escapeText(text)+'</p>',['Back to your wish',back]);
     }catch(err){
       error.textContent=err.message==='409'?'This wish already has a reply.':err.message==='404'?'The reply window has closed.':'Could not send. Check your connection and retry.';
-      control.disabled=false;
+      control.disabled=false;control.textContent='Retry reply';
     }
   };
 }
@@ -54,13 +74,13 @@ async function alerts(control,id){
   control.disabled=true;
   try{
     if(!('PushManager' in window)||!('serviceWorker' in navigator)||!('Notification' in window))throw Error();
-    if(await Notification.requestPermission()!=='granted')throw Error();
+    if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted')throw Error();
     await navigator.serviceWorker.register('./sw.js');
     const reg=await navigator.serviceWorker.ready;
     const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapid});
-    await api('subscribe',id,{key:rec.key,sub:sub.toJSON()});
-    control.textContent='Alerts enabled ✓';
-    status.textContent='We’ll notify you when they open or reply.';
+    await api('subscribe',id,{key:rec.key,sub:sub.toJSON(),giftAlerts:true});
+    control.hidden=true;
+    status.textContent='Automatic alerts on · Opens, gifts and replies';
   }catch{
     control.disabled=false;
     status.textContent='Push unavailable. Check Inbox here for updates. On iPhone, add Wishfully to your Home Screen before creating a wish.';
@@ -94,8 +114,12 @@ async function syncInbox(force=false){
           try{state.message=await cryptReply(rec.cipher,state.reply,true)}catch{state.message='Could not decrypt this reply.'}
           delete state.reply;
         }
-        const update=state.answered&&!rec.answered?' sent you a reply':state.opened&&!rec.opened?' opened your wish':'';
-        if(update&&!$('#receipts')&&!modal.open){
+        const update=state.answered&&!rec.answered?' sent you a reply':Number.isInteger(state.winner)&&!Number.isInteger(rec.winner)?' unwrapped '+rec.gifts[state.winner]:state.opened&&!rec.opened?' opened your wish':'';
+        const live=$('#liveUpdates');
+        if(live?.dataset.id===rec.id){
+          live.textContent=state.message?rec.to+' replied: '+state.message:Number.isInteger(state.winner)?rec.to+' unwrapped '+rec.gifts[state.winner]+' ♡':state.opened?rec.to+' opened your wish ♡':'Waiting for your love to open the wish…';
+        }
+        if(update&&!modal.open){
           const toast=$('#toast');toast.textContent=rec.to+update+' ♡';toast.hidden=false;
           setTimeout(()=>toast.hidden=true,6500);
         }
@@ -117,5 +141,6 @@ function initInbox(){
   if(location.hash==='#inbox')inbox();
   syncInbox();
   document.addEventListener('visibilitychange',()=>syncInbox());
-  setInterval(()=>{if(modal.open&&$('#receipts'))syncInbox()},18000);
+  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='wish-update')syncInbox()});
+  setInterval(()=>{if(!document.hidden&&entries().length)syncInbox()},15000);
 }

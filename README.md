@@ -14,7 +14,7 @@ Serve this directory with any static web server. For example, run `python -m htt
 
 **For phone-friendly links:** Visit https://prabinkandel.github.io/wishfully/. Copy the message and link, share through WhatsApp, or use your phone's share sheet. A link-only option keeps the note a surprise. Local previews also generate links pointing at the public site.
 
-**Inbox and alerts:** Use the envelope in the same browser where you created the wish. Enable alerts for each wish to receive Web Push on supported devices. Without push, reopen Inbox to check updates. On iPhone, add the app to your Home Screen and create the wish there. Clearing site data removes inbox access. The sender's preview does not record opens, draw the actual gift or send replies.
+**Inbox and alerts:** Use the envelope in the same browser where you created the wish. While the page is visible, the inbox updates automatically. Allow phone notifications once on supported devices; new wishes then register automatically for opening, gift and reply alerts. On iPhone, add the app to your Home Screen and create the wish there. Clearing site data removes inbox access. The sender's preview does not record opens, draw the actual gift or send replies.
 
 The URL fragment contains the greeting, gifts and a reply encryption key. Anyone with the link can read the wish, spin and send one reply. The first online spin uses a server-side random draw; subsequent spins show that same gift. Offline files have an independent local draw without notifications or replies. Older links retain their original result.
 

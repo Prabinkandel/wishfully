@@ -2,7 +2,7 @@ const $ = selector => document.querySelector(selector);
 const modal = $('dialog'), panel = $('#panel');
 const escapeText = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const button = (id,label,secondary=false) => `<button type="button" id="${id}" class="${secondary?'secondary':''}">${label}</button>`;
-const sample = {to:'Maya',from:'Alex',occasion:'Happy Birthday',note:'You make ordinary days feel like little adventures. I’m so lucky I get to celebrate another year of you. I love you!',gifts:['Movie night','Breakfast in bed','A picnic for two','Dinner date','A surprise bouquet','Ice cream date']};
+const sample = {to:'Maya',from:'Alex',occasion:'Happy Birthday',note:'I still smile when I see your name light up my phone. I love our sleepy mornings, our terrible singing in the car, and every little moment in between.\n\nHappy birthday, my love. I’d choose you all over again.',gifts:['Movie night','Bed & breakfast','Sunset picnic','Dinner for two','Red roses','Ice cream date']};
 let draft = {...sample,to:'',from:'',note:'',gifts:sample.gifts.slice(0,4)};
 let timer;
 function show(title,content,back){
@@ -129,10 +129,14 @@ function share(w){
   ${navigator.share?button('send','Share message & link'):''}
   ${button('copy','Copy message & link',!!navigator.share)}
   <a id="whatsapp" target="_blank" rel="noopener noreferrer">Share on WhatsApp ↗</a>
-  ${button('alerts','Enable opening & reply alerts',true)}<small>See replies in Inbox on this browser for 30 days.</small>
+  <div id="liveUpdates" role="status">Waiting for your love to open the wish…</div>
+  ${button('alerts','Allow phone notifications',true)}<small>Inbox updates automatically on this browser.</small>
   <details><summary>Message, link & more options</summary><textarea aria-label="Message and wish link" rows="4" readonly id="url"></textarea><small>Anyone with the link can open and reply.</small>${button('linkOnly','Copy link only',true)}</details>`,['← Edit gifts',gifts]);
   $('#url').value=message;
   $('#alerts').onclick=e=>alerts(e.currentTarget,w.id);
+  $('#liveUpdates').dataset.id=w.id;
+  if(window.Notification?.permission==='granted')alerts($('#alerts'),w.id);
+  else if(!window.PushManager||window.Notification?.permission==='denied')$('#alerts').hidden=true;
   $('#whatsapp').href='https://wa.me/?text='+encodeURIComponent(message);
   if(location.protocol!=='file:'){
     $('#linkOnly').insertAdjacentHTML('afterend',button('download','Download offline wish',true)+'<small>Offline files don’t send updates or replies.</small>');
@@ -260,24 +264,81 @@ function birthdayCake(w,back){
   $('#blow').onclick=()=>blow(candles);
 }
 function readWish(w,back){
-  show(w.occasion+', '+w.to+'!',`<p class="note">${escapeText(w.note)}</p><p>With love, ${escapeText(w.from)} ♡</p>${button('play','See your gift wheel →')}`,back);
+  if(isBirthday(w)){
+    show('My dearest '+w.to+',',`<div class="stationery"><div class="loveMark">♥</div><p class="note">${escapeText(w.note)}</p><p class="signed">With love, ${escapeText(w.from)}</p></div>${button('play','Unwrap my surprise →')}`,back);
+  }else{
+    show(w.occasion+', '+w.to+'!',`<p class="note">${escapeText(w.note)}</p><p>With love, ${escapeText(w.from)} ♡</p>${button('play','See your gift wheel →')}`,back);
+  }
   $('#play').onclick=()=>spin(w,back);
-  if(w.id){
+  if(w.id&&!isBirthday(w)){
     $('#play').insertAdjacentHTML('afterend','<small id="delivery"></small>'+button('reply','Send a reply',true));
     $('#reply').onclick=()=>replyTo(w,()=>readWish(w,back));
     const control=$('#reply');
     w.opening.then(()=>{if(w.answered||!w.id)control.remove()});
   }
 }
+function giftSymbol(name){
+  const symbols=[
+    [/movie|cinema|film/i,'M3 9h26v19H3zM3 9l-1-5 26-3 1 5zM9 4l4 4m5-5 4 4M13 14l8 5-8 5z'],
+    [/flower|rose|bouquet/i,'M16 30V17M16 27Q6 27 5 19Q13 19 16 27Q19 19 27 19Q26 27 16 27M16 18C5 18 6 9 7 4l5 4 4-6 4 6 5-4c1 5 2 14-9 14Z'],
+    [/cream/i,'M8 16l8 14 8-14M7 16a4 4 0 0 1 1-8 8 8 0 0 1 16 0 4 4 0 0 1 1 8ZM12 16l7 8m1-8-7 8'],
+    [/breakfast|coffee|tea/i,'M4 12h20v7a10 9 0 0 1-20 0zM24 14h3a4 4 0 0 1-3 8M3 29h25M10 8c-5-4 4-4 0-7m8 7c-5-4 4-4 0-7'],
+    [/dinner|lunch|food/i,'M2 26h28M4 22a12 12 0 0 1 24 0ZM16 10V6m-3 0h6M9 19q1-4 5-5'],
+    [/picnic/i,'M3 13h26l-4 15H7zM7 13l7-10m11 10L18 3M5 18h22M12 19l1 8m7-8-1 8'],
+    [/letter|note/i,'M2 6h28v21H2zM2 7l14 12L30 7M2 27l10-11m18 11L20 16'],
+    [/cake/i,'M3 28h26M5 27V14h22v13M5 18q4 6 8 0 3 6 7 0 4 6 7 0M16 14V9m0-2q-5-1 0-6 5 5 0 6Z']
+  ];
+  const path=symbols.find(([pattern])=>pattern.test(name))?.[1]||'M3 11h26v6H3zM5 17v12h22V17M16 11v18M16 11C-3 10 10-7 16 11C22-7 35 10 16 11Z';
+  return `<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function wheelArt(gifts){
+  const angle=360/gifts.length;
+  const half=Math.PI/gifts.length,x=270*Math.sin(half),y=-270*Math.cos(half);
+  const ctx=document.createElement('canvas').getContext('2d');
+  ctx.font='700 24px DM';
+  const width=Math.min(207,296*Math.tan(half)-12);
+  function label(name){
+    const lines=[''];
+    for(const ch of Array.from(name)){
+      if(ctx.measureText(lines.at(-1)+ch).width>width){
+        const space=lines.at(-1).lastIndexOf(' ');
+        if(space>1&&ch!==' '){
+          const tail=lines.at(-1).slice(space+1);
+          lines[lines.length-1]=lines.at(-1).slice(0,space);lines.push(tail);
+        }else lines.push('');
+      }
+      lines[lines.length-1]+=ch;
+    }
+    if(lines.length>2)lines[1]=Array.from(lines[1]).slice(0,-2).join('')+'…';
+    return lines.slice(0,2).map((line,i)=>`<text y="${-162+i*28}" text-anchor="middle" fill="currentColor" font-size="24" font-weight="700">${escapeText(line.trim())}</text>`).join('');
+  }
+  return `<svg class="roseDial" viewBox="-300 -300 600 600" aria-hidden="true">
+  <defs><radialGradient id="ruby"><stop stop-color="#ad133f"/><stop offset=".72" stop-color="#d52f56"/><stop offset="1" stop-color="#bc1b45"/></radialGradient>
+  <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff3bf"/><stop offset=".45" stop-color="#e5a052"/><stop offset=".72" stop-color="#fff1ba"/><stop offset="1" stop-color="#b96530"/></linearGradient></defs>
+  <circle r="300" fill="url(#gold)"/><circle r="293" fill="#901433"/>
+  ${Array.from({length:40},(_,i)=>`<circle transform="rotate(${i*9})" cy="-284" r="${i%2?3:5}" fill="#ffe6a9"/>`).join('')}
+  ${gifts.map((name,i)=>{
+    const pale=i%2===0;
+    return `<g class="petal" transform="rotate(${i*angle})" color="${pale?'#821937':'#fff6df'}">
+      <path d="M0 0L${-x} ${y}A270 270 0 0 1 ${x} ${y}Z" fill="${pale?(i&&i===gifts.length-1?'#ffc1c8':'#fff1df'):'url(#ruby)'}" stroke="#f6c17c" stroke-width="3"/>
+      <g class="sliceLabel" transform="rotate(${i*angle>90&&i*angle<270?180:0} 0 -183)"><g transform="translate(-26 -237) scale(1.625)">${giftSymbol(name)}</g>${label(name)}</g></g>`;
+  }).join('')}
+  <circle r="271" fill="none" stroke="url(#gold)" stroke-width="6"/></svg>`;
+}
 function spin(w,back){
   const angle=360/w.gifts.length;
-  const colors=['#ffb5c6','#ffe4ac','#d4c2ff','#b9eadc','#ffcab1','#ffd3ea','#c4ddff','#fff0b3'];
-  const slices=w.gifts.map((_,i)=>colors[i]+' '+i*angle+'deg '+(i+1)*angle+'deg');
-  show('Your lucky spin',`<p>One spin. One surprise.</p><div class="wheel"><div class="disc" style="background:conic-gradient(${slices.join(',')})">${w.gifts.map((_,i)=>`<span style="transform:rotate(${(i+.5)*angle}deg)">${i+1}</span>`).join('')}</div></div><div role="status" id="result"></div>${button('spin','Spin the wheel')}<ol>${w.gifts.map((s,i)=>'<li><span style="background:'+colors[i]+'">'+(i+1)+'</span>'+escapeText(s)+'</li>').join('')}</ol>${button('again','Read the note',true)}`,back);
+  show(isBirthday(w)?'One wish, my love':'A little surprise',`<p class="dedication">Handpicked for you by ${escapeText(w.from)}</p>
+  <div class="roseWheel">${wheelArt(w.gifts)}<div class="pin"></div><button id="heartSpin" aria-label="Spin the gift wheel">♥</button></div>
+  <div role="status" id="result"></div>${button('spin','Spin for my surprise')}
+  <details class="possibilities"><summary>See all ${w.gifts.length} gifts</summary>${w.gifts.map(s=>'<div>'+giftSymbol(s)+escapeText(s)+'</div>').join('')}</details>
+  ${button('again','Read the note',true)}`,back);
   $('#again').onclick=()=>readWish(w,back);
-  const control=$('#spin');
-  control.onclick=async()=>{
-    control.disabled=true;control.textContent='Spinning…';
+  const control=$('#spin'),hub=$('#heartSpin'),wheel=$('.roseWheel'),dial=$('.roseDial');
+  control.onclick=hub.onclick=async()=>{
+    if(control.disabled)return;
+    control.disabled=hub.disabled=true;control.textContent='Choosing your gift…';
+    $('.possibilities').open=false;
+    wheel.classList.add('turning');
     $('#result').textContent='';
     try{
       await w.opening;
@@ -285,20 +346,67 @@ function spin(w,back){
       else if(!Number.isInteger(w.winner))w.winner=Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*w.gifts.length);
     }catch{
       if(control.isConnected){
-        control.disabled=false;control.textContent='Try again';
+        wheel.classList.remove('turning');
+        hub.disabled=control.disabled=false;control.textContent='Try again';
         $('#result').textContent='Check your connection to spin.';
       }
       return;
     }
     if(!control.isConnected||!modal.open)return;
-    $('.disc').style.transform='rotate('+(1800-(w.winner+.5)*angle)+'deg)';
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const end=1800-w.winner*angle;
+    control.textContent='Spinning…';
+    dial.style.transform='rotate('+end+'deg)';
+    if(!reduced&&dial.animate){
+      const turn=dial.animate([
+        {transform:'rotate(0deg)',easing:'cubic-bezier(.18,.6,.22,1)'},
+        {transform:'rotate('+(end+3)+'deg)',offset:.91,easing:'ease-out'},
+        {transform:'rotate('+end+'deg)'}
+      ],{duration:4080});
+      // Reset the lower labels at speed so the eventual winner reads upright.
+      const tick=()=>{
+        if(!control.isConnected||turn.playState!=='running')return;
+        const matrix=new DOMMatrix(getComputedStyle(dial).transform);
+        const notch=Math.floor(Math.atan2(matrix.b,matrix.a)*180/Math.PI/angle+.5);
+        if(notch!==last){
+          wheel.querySelector('.pin').animate([{transform:'rotate(-12deg)'},{transform:'rotate(0deg)'}],{duration:105});
+          last=notch;
+        }
+        if(!reset&&turn.currentTime>100){
+          dial.querySelectorAll('.sliceLabel').forEach(el=>el.removeAttribute('transform'));
+          reset=true;
+        }
+        requestAnimationFrame(tick);
+      };
+      let last=0,reset=false;
+      requestAnimationFrame(tick);
+      await turn.finished.catch(()=>{});
+    }
+    if(!control.isConnected||!modal.open)return;
+    wheel.classList.remove('turning');
+    dial.querySelectorAll('.petal').forEach((el,i)=>{
+      el.classList.toggle('dimmed',i!==w.winner);
+      const position=((i-w.winner)*angle+360)%360;
+      el.querySelector('.sliceLabel').setAttribute('transform','rotate('+(position>90&&position<270?180:0)+' 0 -183)');
+    });
+    control.textContent='Yours to keep ♡';
     timer=setTimeout(()=>{
-      show('Your gift is…',`<div class="prize"><span>🎁</span><div id="result" role="status">${escapeText(w.gifts[w.winner])}</div><small>With love from ${escapeText(w.from)}</small></div>${w.id&&!w.answered?button('reply','Send a thank-you ♡'):''}${button('again','Read the note',true)}`,back);
-      if($('#reply'))$('#reply').onclick=()=>replyTo(w,()=>readWish(w,back));
+      const gift=w.gifts[w.winner];
+      show('For you, '+w.to+' ♡',`<div class="loveTicket prize"><div class="ticketArt">${giftSymbol(gift)}</div><div class="ticketLabel">${isBirthday(w)?'BIRTHDAY':'LOVE'} GIFT</div><div id="result" role="status">${escapeText(gift)}</div><div class="signature">With love, ${escapeText(w.from)}</div><div class="tear">♥</div></div>${w.id&&!w.answered?button('reply','Send a little love back ♡'):''}${button('again','Read the note',true)}`,back);
+      if(!w.id&&back)$('#again').insertAdjacentHTML('beforebegin',button('reply','Preview a reply ♡'));
+      if($('#reply')){
+        const ticket=$('.loveTicket');
+        $('#reply').onclick=()=>replyTo(w,()=>readWish(w,back),gift);
+        if(isBirthday(w)){
+          $('#reply').remove();
+          ticket.insertAdjacentHTML('afterend','<div id="giftReply"></div>');
+          replyTo(w,()=>readWish(w,back),gift);
+        }
+      }
       $('#again').onclick=()=>readWish(w,back);
       celebrate();
       modal.scrollTop=0;
-    },matchMedia('(prefers-reduced-motion: reduce)').matches?0:3650);
+    },reduced?0:900);
   };
 }
 document.querySelectorAll('[data-create]').forEach(b=>b.onclick=edit);

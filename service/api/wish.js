@@ -51,6 +51,7 @@ export default async function handler(req,res){
       if(action==='subscribe'){
         if(!validPush(sub))return res.status(400).end();
         state.sub={endpoint:sub.endpoint,keys:{auth:sub.keys.auth,p256dh:sub.keys.p256dh}};
+        state.giftAlerts=req.body.giftAlerts===true;
       }else if(action==='open'){
         if(opened)return res.json({ok:true,winner,answered});
         state.opened=Date.now();
@@ -66,7 +67,7 @@ export default async function handler(req,res){
       try{
         await put(path,JSON.stringify(state),{...options,allowOverwrite:true,ifMatch:item.blob.etag});
       }catch(error){if(attempt<2)continue;throw error}
-      if(action==='open'||action==='reply')await notify(state.sub,action);
+      if(action==='open'||action==='reply'||(action==='spin'&&state.giftAlerts))await notify(state.sub,action);
       return res.json({ok:true,winner:state.winner,answered:state.answered});
     }
   }catch(error){console.error(error.name);return res.status(503).json({ok:false})}
