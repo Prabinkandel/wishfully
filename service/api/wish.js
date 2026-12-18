@@ -33,12 +33,22 @@ export default async function handler(req,res){
   if(req.method==='OPTIONS')return res.status(204).end();
   if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return res.status(400).end();
   const {action,key,id,count,reply,sub}=req.body||{};
-  if(!valid(id)||JSON.stringify(req.body).length>4096)return res.status(400).end();
+  if(!valid(id)||JSON.stringify(req.body).length>(action==='create'?8192:4096))return res.status(400).end();
   if(['create','read','subscribe'].includes(action)&&(!valid(key)||hash(key)!==id))return res.status(403).end();
   const path='inbox/'+id+'.json';
   try{
+    if(action==='unwrap'){
+      const letter=await get('letters/'+id+'.txt',{access:'private',useCache:false});
+      if(!letter)return res.status(404).end();
+      return res.json({sealed:await new Response(letter.stream).text()});
+    }
     if(action==='create'){
       if(!Number.isInteger(count)||count<2||count>8)return res.status(400).end();
+      const {locator,sealed}=req.body;
+      if(locator!==undefined){
+        if(!valid(locator)||typeof sealed!=='string'||!/^[-_a-zA-Z0-9]{38,7600}$/.test(sealed))return res.status(400).end();
+        await put('letters/'+locator+'.txt',sealed,options);
+      }
       await put(path,JSON.stringify({count}),options);
       return res.json({ok:true});
     }

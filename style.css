@@ -222,6 +222,35 @@ dialog .roseWheel #heartSpin{position:absolute;inset:39%;width:22%;min-height:0;
 .stationery .note{margin:0;padding:0;box-shadow:none;transform:none;animation:none;background:none;text-align:left;color:#5b2532;font:550 clamp(23px,6vw,27px)/1.28 Caveat,serif}
 .loveMark{position:absolute;top:-17px;left:calc(50% - 19px);width:38px;line-height:36px;color:#ffdbac;border-radius:50%;background:linear-gradient(#f05a72,#a60932);border:1px solid #dca96d;box-shadow:0 3px 4px #92203738,inset 0 0 0 3px #a51d3d}
 .signed{font:700 27px/1.15 Caveat;text-align:right;color:#ab2345;margin-top:16px}
+#list .row:before{display:none}
+#list .giftEmoji{flex:none;font-size:22px;width:30px;text-align:center}
+#list .row{padding-left:10px;margin:7px 0}
+.ideasHead,.linkBar,.postcard,.sendRow{display:flex;align-items:center;gap:10px}
+.ideasHead{justify-content:space-between}
+.ideasHead b{font-size:17px}
+.ideasHead #shuffle{margin:0;padding:0 5px;font-size:14px;min-height:42px}
+#ideas{display:grid;grid-template-columns:1fr 1fr;margin:0 0 15px;gap:7px}
+#ideas button.secondary{min-height:46px;border-radius:14px;padding:7px;font-size:14px;text-align:left;justify-content:start}
+#ideas #add{background:#fffaf6;border:1px dashed #ce8491}
+.postcard{position:relative;border:1px solid #e6bbb0;background:linear-gradient(120deg,#ffe0da,#fff7ed);border-radius:18px;outline:1px dashed #cf917a;outline-offset:-7px;padding:21px 18px 13px;margin:20px 0;box-shadow:0 6px 16px #9214330e;transform:rotate(-1deg);text-align:left}
+.postcard img{width:36%;margin:0 4px 4px 0;transform:rotate(-6deg)}
+.postcard div,.linkBar div{min-width:0;flex:1}
+.postcard small{letter-spacing:1.8px;font-size:10px;font-weight:700;margin:0 0 3px}
+.postcard b{font:700 28px/1.15 Fraunces;color:#af2442}
+.postcard span{display:block;font:600 22px/1.1 Caveat;margin-top:5px}
+.postcard #view{padding:0;min-height:40px;margin:0;font-size:14px}
+.linkBar{background:white;border:1px solid #efd3cd;border-radius:16px;padding:11px 12px;text-align:left}
+.linkBar span{font-size:24px}
+.linkBar b{font:700 14px DM;letter-spacing:0}
+.linkBar small{margin:3px 0 0;font-size:12px;line-height:1.4}
+.linkBar #linkOnly{padding:0 11px;background:#ffedf0;margin:0;font-size:13px;flex:none;min-height:42px}
+#panel:has(.postcard) #whatsapp{color:#fff;background:#167755;font-weight:700;min-height:50px;margin:18px auto 8px}
+.sendRow #send,.sendRow #copy{margin:0;min-height:46px;font-size:14px;background:white;box-shadow:none;border:1px solid #edcdca;color:#992241;padding:0 15px}
+.sendRow #send{flex:1}.sendRow #copy{flex:2}
+#panel #liveUpdates{background:none;border:0;padding:0;font-size:14px;font-weight:500;color:#765058}
+#liveUpdates:before{content:'♥';color:#de3659;margin-right:7px}
+.openingSeal{font-size:56px;margin:25px}
+@media(max-width:370px){.linkBar span{display:none}.postcard b{font-size:23px}.postcard small{font-size:9px}.sendRow #copy{padding:0 7px}#ideas button.secondary{font-size:13px}}
 #giftReply{padding-top:5px;margin-bottom:6px}
 #giftReply label{font-size:16px;text-align:center}
 #giftReply textarea{margin-top:12px;resize:vertical}

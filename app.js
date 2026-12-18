@@ -24,9 +24,9 @@ modal.onclose=()=>{
 const field=(key,label,placeholder,max=36)=>`<label>${label}<input required pattern=".*\\S.*" id="${key}" maxlength="${max}" placeholder="${placeholder}" value="${escapeText(draft[key])}"></label>`;
 const occasions=['Happy Birthday','Happy Anniversary','Happy Valentine’s Day','Just because','Custom'];
 const starters={
-  Sweet:'My favorite part of today is getting to celebrate you. I hope this year brings you as much joy as you bring me. Happy birthday, my love! ❤️',
-  Playful:'I was going to get you the best birthday present ever, but you already have me. 😉 There’s still a little surprise waiting for you!',
-  Romantic:'I’d choose you in every lifetime. I’m so glad I get to spend this one celebrating your little victories, your big dreams, and another birthday by your side.',
+  Sweet:'You make even the quiet days feel special. Today, I want you to feel every bit as loved as you make me feel. ❤️',
+  Playful:'Birthday rule: you get the first bite of cake, the last slice, and as many kisses as you want. I get to steal one. 😘',
+  Romantic:'If I could keep one moment forever, it would be you reaching for my hand without even thinking. Here’s to another year of finding each other in all the little things.',
   नेपाली:'जन्मदिनको धेरै धेरै शुभकामना, मेरो माया! तिम्रो मुस्कान सधैँ यसरी नै चम्किरहोस्। तिमीसँग बिताएको हरेक पल मेरा लागि विशेष छ। ❤️'
 };
 const isBirthday=w=>/birthday|जन्मदिन/i.test(w.occasion);
@@ -68,25 +68,39 @@ function edit(){
     gifts();
   };
 }
+const dateIdeas=[
+  ['🌹','Red roses'],['💌','Handwritten letter'],['🕯️','Candlelight dinner'],['💋','A hundred kisses'],
+  ['🌙','Stargazing date'],['🫶','Cuddle night'],['🍓','Dessert for two'],['📸','Photo booth date'],
+  ['🎬','Movie night'],['🥐','Breakfast in bed'],['🌅','Sunset picnic'],['🍝','Dinner for two'],
+  ['🧺','A picnic for two'],['☕','Coffee date'],['💐','A surprise bouquet'],['🍦','Ice cream date']
+];
+function giftEmoji(name){
+  const match=dateIdeas.find(([,label])=>label.toLowerCase()===name.trim().toLowerCase());
+  return match?.[0]||(/breakfast/i.test(name)?'🥐':/dinner/i.test(name)?'🕯️':/movie/i.test(name)?'🎬':/kiss/i.test(name)?'💋':/flower|rose/i.test(name)?'🌹':'💝');
+}
 function gifts(){
-  show('Pick the gifts',`${stepLabel(2)}<p>Choose 2–8 gifts. They’ll win one at random.</p><form><div id="list"></div>
+  show('Pick their surprises',`${stepLabel(2)}<p>Choose 2–8 gifts you’d love to give. One spin decides which one.</p><form><div id="list"></div>
+  <div class="ideasHead"><b>More date ideas</b>${button('shuffle','Shuffle ↻',true)}</div>
   <div class="chips" id="ideas"></div>
   <small id="error" role="alert"></small><button>Create link →</button>${button('preview','Preview wish',true)}</form>`,['← Edit wish',edit]);
+  let ideaOffset=0;
+  $('#shuffle').onclick=()=>{ideaOffset=(ideaOffset+3)%dateIdeas.length;ideas()};
   function ideas(){
     const list=$('#ideas');
     list.innerHTML='';
+    $('.ideasHead').hidden=draft.gifts.length>=8;
     if(draft.gifts.length>=8)return;
     const selected=draft.gifts.map(s=>s.trim().toLowerCase());
-    const choices=['Cake date','Flowers','A love letter','Spa day','Ice cream','Coffee date','Book shopping','A picnic'].filter(s=>!selected.includes(s.toLowerCase())).slice(0,2);
-    for(const choice of ['',...choices]){
+    const choices=[...dateIdeas.slice(ideaOffset),...dateIdeas.slice(0,ideaOffset)].filter(([,s])=>!selected.includes(s.toLowerCase())).slice(0,3);
+    for(const [emoji,choice] of [...choices,['＋','']]){
       const add=document.createElement('button');
-      add.type='button';add.className='secondary';add.textContent='+ '+(choice||'Custom');
+      add.type='button';add.className='secondary';add.textContent=emoji+' '+(choice||'Your own gift');
       if(!choice)add.id='add';
       add.onclick=()=>{
         const empty=draft.gifts.findIndex(s=>!s.trim());
         const index=empty===-1?draft.gifts.length:empty;
         draft.gifts[index]=choice;render();
-        if(!choice)$('#list').children[index].firstElementChild.focus();
+        if(!choice)$('#list').children[index].querySelector('input').focus();
       };
       list.append(add);
     }
@@ -94,7 +108,9 @@ function gifts(){
   function render(){
     $('#list').innerHTML=draft.gifts.map((s,i)=>`<div class="row"><input required aria-label="Gift ${i+1}" maxlength="45" placeholder="Gift ${i+1}" value="${escapeText(s)}"><button type="button" class="secondary" aria-label="Remove gift ${i+1}" ${draft.gifts.length<=2?'disabled':''}>×</button></div>`).join('');
     document.querySelectorAll('#list input').forEach((input,i)=>{
-      input.oninput=()=>{draft.gifts[i]=input.value;ideas()};
+      const icon=document.createElement('span');icon.className='giftEmoji';icon.setAttribute('aria-hidden','true');
+      icon.textContent=giftEmoji(input.value);input.before(icon);
+      input.oninput=()=>{draft.gifts[i]=input.value;icon.textContent=giftEmoji(input.value);ideas()};
       input.nextElementSibling.onclick=()=>{draft.gifts.splice(i,1);render()};
     });
     ideas();
@@ -122,24 +138,24 @@ function gifts(){
 }
 function share(w){
   const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(w)))).replaceAll('/','_').replaceAll('+','-');
-  const local=['localhost','127.0.0.1',''].includes(location.hostname);
-  const url=(local?'https://prabinkandel.github.io/wishfully/':location.href.split('#')[0])+'#wish='+code;
-  const message=`${w.occasion}, ${w.to}! 💌\n\n${w.note}\n\nWith love, ${w.from} ❤️\n\nOpen your surprise and spin for a gift 🎁\n${url}`;
-  show('Ready to send!',`${stepLabel(3)}<div class="wishSummary"><b>For ${escapeText(w.to)}</b><small>${isBirthday(w)?'Birthday cake · ':''}Personal note · ${w.gifts.length} gifts</small>${button('view','Preview wish ↗',true)}</div>
-  ${navigator.share?button('send','Share message & link'):''}
-  ${button('copy','Copy message & link',!!navigator.share)}
-  <a id="whatsapp" target="_blank" rel="noopener noreferrer">Share on WhatsApp ↗</a>
+  const url='https://prabinkandel.github.io/wishfully/#xo-'+w.token;
+  const message=`${w.occasion}, ${w.to}!\n\n${w.note}\n\nWith love, ${w.from}\n\nP.S. Tap to unwrap your surprise ↓\n${url}`;
+  show('Sealed with love',`<div class="postcard"><img src="bears.webp" alt=""><div><small>ESPECIALLY FOR</small><b>${escapeText(w.to)}</b><span>With love, ${escapeText(w.from)}</span>${button('view','Preview letter ↗',true)}</div></div>
+  <div class="linkBar"><span>💌</span><div><b>Your surprise link</b><small>${url.slice(8)}</small></div>${button('linkOnly','Copy link',true)}</div>
+  <a id="whatsapp" target="_blank" rel="noopener noreferrer">Send on WhatsApp ↗</a>
+  <div class="sendRow">${navigator.share?button('send','Share…'):''}${button('copy','Copy message & link',true)}</div>
   <div id="liveUpdates" role="status">Waiting for your love to open the wish…</div>
   ${button('alerts','Allow phone notifications',true)}<small>Inbox updates automatically on this browser.</small>
-  <details><summary>Message, link & more options</summary><textarea aria-label="Message and wish link" rows="4" readonly id="url"></textarea><small>Anyone with the link can open and reply.</small>${button('linkOnly','Copy link only',true)}</details>`,['← Edit gifts',gifts]);
+  <details><summary>View message & download</summary><textarea aria-label="Message and wish link" rows="5" readonly id="url"></textarea><small>Anyone with the link can read and reply for 30 days.</small></details>`,['← Edit gifts',gifts]);
   $('#url').value=message;
   $('#alerts').onclick=e=>alerts(e.currentTarget,w.id);
   $('#liveUpdates').dataset.id=w.id;
   if(window.Notification?.permission==='granted')alerts($('#alerts'),w.id);
   else if(!window.PushManager||window.Notification?.permission==='denied')$('#alerts').hidden=true;
-  $('#whatsapp').href='https://wa.me/?text='+encodeURIComponent(message);
+  const wa=matchMedia('(pointer:coarse)').matches?'https://wa.me/?text=':'https://web.whatsapp.com/send?text=';
+  $('#whatsapp').href=wa+encodeURIComponent(message);
   if(location.protocol!=='file:'){
-    $('#linkOnly').insertAdjacentHTML('afterend',button('download','Download offline wish',true)+'<small>Offline files don’t send updates or replies.</small>');
+    $('#url').closest('details').insertAdjacentHTML('beforeend',button('download','Download offline wish',true)+'<small>Offline files don’t send updates or replies.</small>');
     $('#download').onclick=async e=>{
       const control=e.currentTarget;
       control.disabled=true;
@@ -411,11 +427,29 @@ function spin(w,back){
 }
 document.querySelectorAll('[data-create]').forEach(b=>b.onclick=edit);
 $('#demo').onclick=()=>openWish({...sample},['Create your own wish',edit]);
-function loadWish(){
-  if(!location.hash.startsWith('#wish='))return;
+async function loadWish(){
+  const hash=location.hash;
+  if(!hash.startsWith('#wish=')&&!hash.startsWith('#xo-'))return;
   try{
-    const data=atob(location.hash.slice(6).replaceAll('_','/').replaceAll('-','+'));
-    const w=JSON.parse(new TextDecoder().decode(Uint8Array.from(data,c=>c.charCodeAt(0))));
+    let w;
+    if(hash.startsWith('#xo-')){
+      show('A little love for you','<div class="openingSeal">💌</div><p role="status">Finding your letter…</p>');
+      const seal=$('.openingSeal');
+      try{w=await unwrapLetter(hash.slice(4))}
+      catch(err){
+        if(!seal.isConnected||!modal.open)return;
+        if(err.message==='404')show('Letter unavailable','<p>This link is incomplete or has expired. Ask your love for a new one.</p>');
+        else{
+          show('Your letter is waiting','<p>Check your connection and try again.</p>'+button('retry','Try again'));
+          $('#retry').onclick=loadWish;
+        }
+        return;
+      }
+      if(hash!==location.hash||!seal.isConnected||!modal.open)return;
+    }else{
+      const data=atob(hash.slice(6).replaceAll('_','/').replaceAll('-','+'));
+      w=JSON.parse(new TextDecoder().decode(Uint8Array.from(data,c=>c.charCodeAt(0))));
+    }
     if(!Array.isArray(w.gifts)||w.gifts.length<2||w.gifts.length>8||![w.to,w.from,w.occasion,w.note,...w.gifts].every(s=>typeof s==='string'&&s.trim()&&s.length<=600))throw Error();
     if(w.id&&![w.id,w.cipher].every(s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s)))throw Error();
     if(w.id||!Number.isInteger(w.winner)||w.winner<0||w.winner>=w.gifts.length)delete w.winner;

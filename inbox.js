@@ -10,14 +10,27 @@ async function api(action,id,extra={}){
   if(!response.ok)throw new Error(String(response.status));
   return response.json();
 }
+async function digest(value){
+  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))));
+}
+async function unwrapLetter(token){
+  if(!/^[A-Za-z0-9]{22}$/.test(token))throw Error('404');
+  const {sealed}=await api('unwrap',await digest('find:'+token));
+  return JSON.parse(await cryptReply(await digest('open:'+token),sealed,true));
+}
 async function registerWish(w){
   const key=secret();
-  const id=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))));
+  const id=await digest(key);
   const cipher=secret();
-  await api('create',id,{key,count:w.gifts.length});
+  let token='';
+  while(token.length<22)token+=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/[^a-zA-Z0-9]/g,'');
+  token=token.slice(0,22);
+  const locator=await digest('find:'+token);
+  const sealed=await cryptReply(await digest('open:'+token),JSON.stringify({...w,id,cipher}));
+  await api('create',id,{key,count:w.gifts.length,locator,sealed});
   const rec={id,key,cipher,to:w.to,gifts:w.gifts,date:Date.now()};
   localStorage.setItem(inboxKey,JSON.stringify([rec,...entries()]));
-  return {...w,id,cipher};
+  return {...w,id,cipher,token};
 }
 async function cryptReply(cipher,text,decrypt=false){
   const key=await crypto.subtle.importKey('raw',fromHex(cipher),'AES-GCM',false,['encrypt','decrypt']);
