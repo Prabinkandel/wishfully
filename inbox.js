@@ -45,6 +45,7 @@ async function cryptReply(cipher,text,decrypt=false){
 function whatsappDraft(text){
   return (matchMedia('(pointer:coarse)').matches?'https://wa.me/?text=':'https://web.whatsapp.com/send?text=')+encodeURIComponent(text);
 }
+const thankYouReply='Thank you for the surprise! I can’t wait to celebrate with you. 💌';
 async function replyReceipt(w,gift,text=''){
   const box=$('#giftReply');
   if(!box||(w.id&&!w.answered))return;
@@ -62,7 +63,9 @@ async function replyReceipt(w,gift,text=''){
     <p class="nextChoice">Where to next?</p>
     <a id="whatsapp" target="_blank" rel="noopener noreferrer">Continue to WhatsApp ↗</a>
     <small>Choose their chat to send a copy.</small>${button('wishHome','Back to Wishfully',true)}`;
-  $('#whatsapp').href=whatsappDraft(message+'\n\nMy gift: '+giftEmoji(gift)+' '+gift);
+  // Older saved replies may contain the previous gift-specific quick reply.
+  const oldSuggestion='Thank you for the surprise! I can’t wait for '+gift+' with you. 💌';
+  $('#whatsapp').href=whatsappDraft(message.replaceAll(oldSuggestion,thankYouReply));
   $('#wishHome').onclick=()=>{
     history.replaceState(null,'',location.pathname+location.search);
     modal.close();
@@ -77,7 +80,7 @@ function replyTo(w,back,gift){
     <small>${!w.id?'Preview only · No message will be sent.':inline?'Send your private reply first. Then choose WhatsApp or home.':'One private reply to their inbox.'}</small></form>`;
   if(inline)inline.innerHTML=composer;
   else show('Reply to '+w.from,composer,['← Back',back]);
-  const messages=['My favorite gift is still you. I love you! ❤️',gift?'Thank you for the surprise! I can’t wait for '+gift+' with you. 💌':'You made my day. Thank you! 💌','तिम्रो मायाले आजको दिन झन् विशेष बनायो। धेरै माया! ❤️'];
+  const messages=['My favorite gift is still you. I love you! ❤️',gift?thankYouReply:'You made my day. Thank you! 💌','तिम्रो मायाले आजको दिन झन् विशेष बनायो। धेरै माया! ❤️'];
   document.querySelectorAll('form .chips button').forEach((chip,i)=>chip.onclick=()=>{
     const answer=$('#answer');
     if(!answer.value||messages.includes(answer.value))answer.value=messages[i];
