@@ -266,6 +266,20 @@ dialog .roseWheel #heartSpin{position:absolute;inset:39%;width:22%;min-height:0;
 #giftReply label{font-size:16px;text-align:center}
 #giftReply textarea{margin-top:12px;resize:vertical}
 #giftReply .chips{justify-content:center}
+.sentCard{background:#fffaf4;border:1px solid #edc5c6;border-radius:18px;padding:15px;color:#902343}
+.sentCard b,.receipt>b{font-size:22px}
+.sentCard small,#giftReply #whatsapp+small{margin:6px 0}
+#giftReply #whatsapp{margin-bottom:6px;background:#146d52;color:white}
+#panel #wishHome{margin:4px auto 0;min-height:44px;border:1px solid #dfb3b7}
+.receipt{text-align:left;overflow-wrap:anywhere}
+.receipt p{margin-top:9px;color:#722440}
+.receipt details{border-top:1px dashed #dbb2af;margin-top:14px}
+.receipt summary{padding:13px 0 4px;color:#a02143;font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+  .roseWheel.glowing{animation:loveGlow 1.1s ease-in-out 2}
+  .sentCard{animation:ticketIn .45s ease-out}
+}
+@keyframes loveGlow{50%{transform:scale(1.025);filter:drop-shadow(0 0 14px #ff799ec9)}}
 #giftReply blockquote{font:600 24px/1.35 Caveat;overflow-wrap:anywhere}
 #liveUpdates{background:#fff6ee;border:1px solid #ecd9ca;border-radius:16px;padding:13px;margin:18px 0 8px;color:#96243e;font-weight:600;white-space:pre-wrap}
 #panel:has(#giftReply) .loveTicket{margin:16px 2px 18px;padding:20px 16px 10px}

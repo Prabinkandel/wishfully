@@ -2,7 +2,7 @@ import { createHash, randomInt } from 'node:crypto';
 import { get, put } from '@vercel/blob';
 import * as push from 'web-push';
 
-const options = { access:'private', addRandomSuffix:false, ttlDays:30 };
+const storage = keep => ({access:'private',addRandomSuffix:false,...(keep?{}:{ttlDays:30})});
 const hash = key => createHash('sha256').update(key).digest('hex');
 const valid = key => typeof key==='string' && /^[0-9a-f]{64}$/.test(key);
 function validPush(sub){
@@ -43,21 +43,22 @@ export default async function handler(req,res){
       return res.json({sealed:await new Response(letter.stream).text()});
     }
     if(action==='create'){
+      const keep=req.body.keep===true;
       if(!Number.isInteger(count)||count<2||count>8)return res.status(400).end();
       const {locator,sealed}=req.body;
       if(locator!==undefined){
         if(!valid(locator)||typeof sealed!=='string'||!/^[-_a-zA-Z0-9]{38,7600}$/.test(sealed))return res.status(400).end();
-        await put('letters/'+locator+'.txt',sealed,options);
+        await put('letters/'+locator+'.txt',sealed,storage(keep));
       }
-      await put(path,JSON.stringify({count}),options);
-      return res.json({ok:true});
+      await put(path,JSON.stringify({count,keep}),storage(keep));
+      return res.json({ok:true,keep});
     }
     for(let attempt=0;attempt<3;attempt++){
       const item=await get(path,{access:'private',useCache:false});
       if(!item)return res.status(404).end();
       const state=await new Response(item.stream).json();
       const {opened,winner,answered}=state;
-      if(action==='read')return res.json({opened,winner,answered,reply:state.reply,subscribed:!!state.sub});
+      if(action==='read')return res.json({opened,winner,wonAt:state.wonAt,answered,reply:state.reply,subscribed:!!state.sub});
       if(action==='subscribe'){
         if(!validPush(sub))return res.status(400).end();
         state.sub={endpoint:sub.endpoint,keys:{auth:sub.keys.auth,p256dh:sub.keys.p256dh}};
@@ -68,6 +69,7 @@ export default async function handler(req,res){
       }else if(action==='spin'){
         if(winner!==undefined)return res.json({winner});
         state.winner=randomInt(state.count);
+        state.wonAt=Date.now();
       }else if(action==='reply'){
         if(typeof reply!=='string'||!/^[-_a-zA-Z0-9]{38,1800}$/.test(reply))return res.status(400).end();
         if(answered)return res.status(state.reply===reply?200:409).json({ok:state.reply===reply});
@@ -75,7 +77,7 @@ export default async function handler(req,res){
         state.reply=reply;
       }else return res.status(400).end();
       try{
-        await put(path,JSON.stringify(state),{...options,allowOverwrite:true,ifMatch:item.blob.etag});
+        await put(path,JSON.stringify(state),{...storage(state.keep),allowOverwrite:true,ifMatch:item.blob.etag});
       }catch(error){if(attempt<2)continue;throw error}
       if(action==='open'||action==='reply'||(action==='spin'&&state.giftAlerts))await notify(state.sub,action);
       return res.json({ok:true,winner:state.winner,answered:state.answered});

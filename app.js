@@ -9,7 +9,9 @@ let timer;
 const birthdaySound=(()=>{
   const Context=window.AudioContext||window.webkitAudioContext;
   let ctx,output,enabled=false,muted=false,opened=false,lastTick=0;
+  let nextSong;
   function stop(){
+    clearTimeout(nextSong);
     enabled=opened=false;
     if(ctx)ctx.close().catch(()=>{});
     ctx=output=null;
@@ -24,6 +26,28 @@ const birthdaySound=(()=>{
     bell.start(time);
     bell.stop(time+length);
   }
+  // Alternate the birthday tune with a softer waltz on the same audio clock.
+  function score(start,romance){
+    const beat=.53;
+    if(romance){
+      const bars=[
+        [48,76,79,83,81],[45,79,76,72,76],[41,77,81,84,81],[43,79,74,71,74],
+        [40,76,79,83,86],[45,84,81,76,72],[41,77,76,74,71],[48,72,76,79,72]
+      ];
+      bars.forEach(([bass,...line],i)=>{
+        const at=start+i*3*beat;
+        note(bass,at,2.8,.06);
+        note(bass+7,at+beat,2,.035);
+        line.forEach((pitch,j)=>{
+          const time=at+[0,1,1.5,2][j]*beat;
+          note(pitch,time,2,.075);
+          note(pitch-12,time+.025,2.2,.035);
+        });
+      });
+    }else birthdayTune(start,beat);
+    const end=start+24*beat;
+    nextSong=setTimeout(()=>score(Math.max(end,ctx.currentTime+.02),!romance),(end-ctx.currentTime-.4)*1000);
+  }
   function play(){
     if(!enabled||muted)return;
     try{
@@ -36,7 +60,11 @@ const birthdaySound=(()=>{
       output=ctx.createGain();
       output.connect(ctx.destination);
       ctx.resume().catch(()=>{});
-      const start=ctx.currentTime+.05,beat=.53;
+      clearTimeout(nextSong);
+      score(ctx.currentTime+.05,false);
+    }catch{stop();$('#sound')?.remove();$('#replaySong')?.remove()}
+  }
+  function birthdayTune(start,beat){
       const phrases=[
         [67,67,69,67,72,71],[67,67,69,67,74,72],
         [67,67,79,76,72,71,69],[77,77,76,72,74,72]
@@ -56,7 +84,6 @@ const birthdaySound=(()=>{
         note(root+7,at+beat,1.7,.032);
         note(root+16,at+beat*2,1.5,.022);
       });
-    }catch{stop();$('#sound')?.remove();$('#replaySong')?.remove()}
   }
   function control(){
     if(!enabled)return;
@@ -93,6 +120,13 @@ const birthdaySound=(()=>{
   return {
     setup(birthday){stop();enabled=!!Context&&birthday},
     open(){opened=true;play()},stop,control,
+    finish(){
+      clearTimeout(nextSong);
+      if(!ctx)return;
+      output.gain.setTargetAtTime(0,ctx.currentTime,.22);
+      const final=output;
+      nextSong=setTimeout(()=>{if(final===output){ctx.close().catch(()=>{});ctx=output=null}},1300);
+    },
     chime(pitches){
       if(!ctx||muted)return;
       pitches.forEach((pitch,i)=>note(pitch,ctx.currentTime+i*.095,1.25,.056));
@@ -184,7 +218,7 @@ function gifts(){
   show('Pick their surprises',`${stepLabel(2)}<p>Choose 2–8 gifts you’d love to give. One spin decides which one.</p><form><div id="list"></div>
   <div class="ideasHead"><b>More date ideas</b>${button('shuffle','Shuffle ↻',true)}</div>
   <div class="chips" id="ideas"></div>
-  <small id="error" role="alert"></small><button>Create link →</button>${button('preview','Preview wish',true)}</form>`,['← Edit wish',edit]);
+  <small id="error" role="alert"></small><small>Links have no scheduled expiry. Share only with your person.</small><button>Create link →</button>${button('preview','Preview wish',true)}</form>`,['← Edit wish',edit]);
   let ideaOffset=0;
   $('#shuffle').onclick=()=>{ideaOffset=(ideaOffset+3)%dateIdeas.length;ideas()};
   function ideas(){
@@ -239,6 +273,10 @@ function gifts(){
   $('form').onsubmit=e=>{e.preventDefault();submit(false)};
 }
 function share(w){
+  const saved=entries().find(r=>r.id===w.id);
+  if(saved&&!saved.note){
+    try{localStorage.setItem(inboxKey,JSON.stringify(entries().map(r=>r.id===w.id?{...r,note:w.note,from:w.from,occasion:w.occasion}:r)))}catch{}
+  }
   const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(w)))).replaceAll('/','_').replaceAll('+','-');
   const url='https://prabinkandel.github.io/wishfully/#xo-'+w.token;
   const message=`${w.occasion}, ${w.to}!\n\n${w.note}\n\nWith love, ${w.from}\n\nP.S. Tap to unwrap your surprise ↓\n${url}`;
@@ -248,14 +286,13 @@ function share(w){
   <div class="sendRow">${navigator.share?button('send','Share…'):''}${button('copy','Copy message & link',true)}</div>
   <div id="liveUpdates" role="status">Waiting for your love to open the wish…</div>
   ${button('alerts','Allow phone notifications',true)}<small>Inbox updates automatically on this browser.</small>
-  <details><summary>View message & download</summary><textarea aria-label="Message and wish link" rows="5" readonly id="url"></textarea><small>Anyone with the link can read and reply for 30 days.</small></details>`,['← Edit gifts',gifts]);
+  <details><summary>View message & download</summary><textarea aria-label="Message and wish link" rows="5" readonly id="url"></textarea><small>Anyone with the link can read and reply. ${w.keep?'No scheduled expiry.':'This link lasts 30 days.'}</small></details>`,['← Edit gifts',gifts]);
   $('#url').value=message;
   $('#alerts').onclick=e=>alerts(e.currentTarget,w.id);
   $('#liveUpdates').dataset.id=w.id;
   if(window.Notification?.permission==='granted')alerts($('#alerts'),w.id);
   else if(!window.PushManager||window.Notification?.permission==='denied')$('#alerts').hidden=true;
-  const wa=matchMedia('(pointer:coarse)').matches?'https://wa.me/?text=':'https://web.whatsapp.com/send?text=';
-  $('#whatsapp').href=wa+encodeURIComponent(message);
+  $('#whatsapp').href=whatsappDraft(message);
   if(location.protocol!=='file:'){
     $('#url').closest('details').insertAdjacentHTML('beforeend',button('download','Download offline wish',true)+'<small>Offline files don’t send updates or replies.</small>');
     $('#download').onclick=async e=>{
@@ -543,7 +580,7 @@ function spin(w,back){
     if(tease){
       const almost=alternatives[Math.floor(Math.random()*alternatives.length)];
       status.textContent='Which one are you hoping for? 🤭';
-      control.textContent='Fingers crossed, my love…';
+      control.textContent='I wish I could see your smile right now…';
       await roll(almost,5,3900);
       if(!active())return;
       land(almost);
@@ -561,14 +598,23 @@ function spin(w,back){
       await new Promise(resolve=>setTimeout(resolve,1600));
       if(!active())return;
       status.textContent='A kiss for good luck 😘';
-      control.textContent='This one’s for real…';
+      control.textContent='Catch it, my love…';
+      birthdaySound.chime([72,76,79,83,84]);
       wheel.classList.remove('teasing');
       wheel.classList.add('kisses');
     }
-    await roll(w.winner,5,tease?4600:4080);
+    const finalTurn=roll(w.winner,5,tease?4600:4080);
+    if(tease){
+      await new Promise(resolve=>setTimeout(resolve,2300));
+      if(!active())return;
+      status.textContent='My favorite gift is you 💗';
+      control.textContent='And yours is…';
+      wheel.classList.add('glowing');
+    }
+    await finalTurn;
     if(!active())return;
     land(w.winner);
-    wheel.classList.remove('kisses');
+    wheel.classList.remove('kisses','glowing');
     status.classList.remove('wink');
     status.textContent=w.gifts[w.winner];
     control.textContent='Yours to keep ♡';
@@ -576,7 +622,10 @@ function spin(w,back){
       const gift=w.gifts[w.winner];
       show('For you, '+w.to+' ♡',`<div class="loveTicket prize"><div class="ticketArt">${giftSymbol(gift)}</div><div class="ticketLabel">${isBirthday(w)?'BIRTHDAY':'LOVE'} GIFT</div><div id="result" role="status">${escapeText(gift)}</div><div class="signature">With love, ${escapeText(w.from)}</div><div class="tear">♥</div></div>${w.id&&!w.answered?button('reply','Send a little love back ♡'):''}${button('again','Read the note',true)}`,back);
       if(!w.id&&back)$('#again').insertAdjacentHTML('beforebegin',button('reply','Preview a reply ♡'));
-      if($('#reply')){
+      if(w.id&&w.answered&&isBirthday(w)){
+        $('.loveTicket').insertAdjacentHTML('afterend','<div id="giftReply"></div>');
+        replyReceipt(w,gift);
+      }else if($('#reply')){
         const ticket=$('.loveTicket');
         $('#reply').onclick=()=>replyTo(w,()=>readWish(w,back),gift);
         if(isBirthday(w)){
