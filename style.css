@@ -266,6 +266,10 @@ dialog .roseWheel #heartSpin{position:absolute;inset:39%;width:22%;min-height:0;
 #giftReply label{font-size:16px;text-align:center}
 #giftReply textarea{margin-top:12px;resize:vertical}
 #giftReply .chips{justify-content:center}
+#giftReply .nextChoice{font:600 23px Fraunces;color:#902343;margin:20px auto 0}
+#giftReply .sentCard:focus{outline:none}
+#panel:has(#giftReply form) #again{display:none}
+#giftReply form[aria-busy=true] textarea{opacity:.75}
 .sentCard{background:#fffaf4;border:1px solid #edc5c6;border-radius:18px;padding:15px;color:#902343}
 .sentCard b,.receipt>b{font-size:22px}
 .sentCard small,#giftReply #whatsapp+small{margin:6px 0}

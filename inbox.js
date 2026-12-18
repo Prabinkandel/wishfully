@@ -47,7 +47,7 @@ function whatsappDraft(text){
 }
 async function replyReceipt(w,gift,text=''){
   const box=$('#giftReply');
-  if(!box)return;
+  if(!box||(w.id&&!w.answered))return;
   if(!text&&w.id){
     try{
       const saved=localStorage.getItem('wishfully.sent.'+w.id);
@@ -56,9 +56,10 @@ async function replyReceipt(w,gift,text=''){
   }
   if(!box.isConnected)return;
   const message=text||'Thank you for my birthday surprise, '+w.from+'! 💗';
-  box.innerHTML=`<div class="sentCard" role="status"><b>${w.id?'Reply sent ♡':'Preview only ♡'}</b>
+  box.innerHTML=`<div class="sentCard" role="status" tabindex="-1"><b>${w.id?'Reply sent ♡':'Preview only ♡'}</b>
     ${text?'<blockquote>'+escapeText(text)+'</blockquote>':''}
     <small>${w.id?'Saved in '+escapeText(w.from)+'’s inbox.':'No reply was sent.'}</small></div>
+    <p class="nextChoice">Where to next?</p>
     <a id="whatsapp" target="_blank" rel="noopener noreferrer">Continue to WhatsApp ↗</a>
     <small>Choose their chat to send a copy.</small>${button('wishHome','Back to Wishfully',true)}`;
   $('#whatsapp').href=whatsappDraft(message+'\n\nMy gift: '+giftEmoji(gift)+' '+gift);
@@ -73,7 +74,7 @@ function replyTo(w,back,gift){
   const composer=`<form><label>Send a little love back to ${escapeText(w.from)}<textarea id="answer" required maxlength="350" rows="2" placeholder="You made my day…"></textarea></label>
     <div class="chips"><button type="button" class="secondary">Love you ❤️</button><button type="button" class="secondary">Thank you 💌</button><button type="button" class="secondary">नेपाली</button></div>
     <button type="submit" id="reply">${w.id?'Send reply ♡':'Preview reply ♡'}</button><small role="alert" id="error"></small>
-    <small>${w.id?'One private reply to their inbox.':'Preview only · No message will be sent.'}</small></form>`;
+    <small>${!w.id?'Preview only · No message will be sent.':inline?'Send your private reply first. Then choose WhatsApp or home.':'One private reply to their inbox.'}</small></form>`;
   if(inline)inline.innerHTML=composer;
   else show('Reply to '+w.from,composer,['← Back',back]);
   const messages=['My favorite gift is still you. I love you! ❤️',gift?'Thank you for the surprise! I can’t wait for '+gift+' with you. 💌':'You made my day. Thank you! 💌','तिम्रो मायाले आजको दिन झन् विशेष बनायो। धेरै माया! ❤️'];
@@ -88,12 +89,19 @@ function replyTo(w,back,gift){
     const text=$('#answer').value.trim(),control=$('#reply'),error=$('#error');
     if(!text){error.textContent='Write a message first.';return}
     if(control.disabled)return;
-    control.disabled=true;
+    const form=e.currentTarget;
+    const lock=busy=>{
+      form.setAttribute('aria-busy',String(busy));
+      for(const field of form.elements)field.disabled=busy;
+    };
+    error.textContent='';
+    lock(true);
     try{
       if(w.id){
         control.textContent='Sending…';
         if(last!==text){payload=await cryptReply(w.cipher,text);last=text}
-        await api('reply',w.id,{reply:payload});
+        const result=await api('reply',w.id,{reply:payload});
+        if(!result.ok)throw Error('Unconfirmed reply');
         w.answered=true;
         try{localStorage.setItem('wishfully.sent.'+w.id,payload)}catch{}
       }
@@ -102,12 +110,13 @@ function replyTo(w,back,gift){
       if(inline){
         await replyReceipt(w,gift,text);
         birthdaySound.finish();
+        inline.querySelector('.sentCard').focus({preventScroll:true});
         inline.scrollIntoView({block:'nearest'});
         celebrate();
       }else show(title,'<p>'+escapeText(text)+'</p>',['Back to your wish',back]);
     }catch(err){
       error.textContent=err.message==='409'?'This wish already has a reply.':err.message==='404'?'The reply window has closed.':'Could not send. Check your connection and retry.';
-      control.disabled=false;control.textContent='Retry reply';
+      lock(false);control.textContent='Retry reply';
     }
   };
 }
